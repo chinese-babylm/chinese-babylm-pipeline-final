@@ -22,6 +22,7 @@ fi
 
 # Chinese zero-shot tasks (NLU Track)
 python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task zhoblimp --data_path "${EVAL_DIR}/zhoblimp" --save_predictions --revision_name $REVISION_NAME
+python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task xcomps_zh --data_path "${EVAL_DIR}/xcomps_zh" --save_predictions --revision_name $REVISION_NAME
 
 # Chinese zero-shot tasks (Hanzi Track)
 python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task hanzi_structure --data_path "${EVAL_DIR}/hanzi_structure" --save_predictions --revision_name $REVISION_NAME

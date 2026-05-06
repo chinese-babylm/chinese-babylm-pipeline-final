@@ -17,6 +17,7 @@ tasks:
   # NLU Track — zero-shot minimal pairs
   zero_shot:
     - zhoblimp
+    - xcomps_zh
     - hanzi_structure
     - hanzi_pinyin
 

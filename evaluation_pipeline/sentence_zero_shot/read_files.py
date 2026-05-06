@@ -70,6 +70,8 @@ def decode(line: str, file_name: pathlib.Path, task: str, full_sentence_scores: 
         data_dict = decode_blimp(raw_dict, file_name)
     elif task == "zhoblimp":
         data_dict = decode_zhoblimp(raw_dict, file_name)
+    elif task == "xcomps_zh":
+        data_dict = decode_xcomps_zh(raw_dict, file_name)
     elif task in ("hanzi_structure", "hanzi_pinyin"):
         data_dict = decode_zhoblimp(raw_dict, file_name)
     elif task == "ewok":
@@ -154,6 +156,33 @@ def decode_zhoblimp(raw_dict: dict[str, Any], file_name: pathlib.Path) -> dict[s
         "field": raw_dict.get("phenomenon", file_name.stem),
         "UID": raw_dict.get("UID", file_name.stem),
         "linguistics_term": raw_dict.get("phenomenon", file_name.stem),
+    }
+
+    return pair
+
+
+def decode_xcomps_zh(raw_dict: dict[str, Any], file_name: pathlib.Path) -> dict[str, str]:
+    """Decode Chinese conceptual-property minimal pairs.
+
+    XCOMPS-ZH differs from BLiMP-style pairs: the target property is shared,
+    while the concept changes. Score only the property suffix conditioned on
+    each concept, matching the original COMPS evaluation design.
+    """
+    good_completion = raw_dict.get("completion_good", raw_dict.get("property", raw_dict["sentence_good"]))
+    bad_completion = raw_dict.get("completion_bad", raw_dict.get("property", raw_dict["sentence_bad"]))
+    pair = {
+        "sentences": [raw_dict["sentence_good"], raw_dict["sentence_bad"]],
+        "prefixes": [
+            raw_dict.get("prefix_good", raw_dict.get("acceptable_concept")),
+            raw_dict.get("prefix_bad", raw_dict.get("unacceptable_concept")),
+        ],
+        "completions": [good_completion, bad_completion],
+        "label": 0,
+        "field": raw_dict.get("negative_sample_type", file_name.stem),
+        "UID": raw_dict.get("UID", raw_dict.get("negative_sample_type", file_name.stem)),
+        "linguistics_term": raw_dict.get("phenomenon", "xcomps_zh"),
+        "property": raw_dict.get("property", "unknown"),
+        "negative_sample_type": raw_dict.get("negative_sample_type", "unknown"),
     }
 
     return pair

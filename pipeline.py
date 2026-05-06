@@ -18,13 +18,14 @@ import sys
 # ─────────────────────────────────────────────────────────────────────────────
 
 ALL_TASKS = [
-    "zhoblimp", "hanzi_structure", "hanzi_pinyin",
+    "zhoblimp", "xcomps_zh", "hanzi_structure", "hanzi_pinyin",
     "word_fmri", "fmri",
     "afqmc", "ocnli", "tnews", "cluewsc2020",
 ]
 
 TASK_CATEGORY = {
     "zhoblimp":        "zero_shot",
+    "xcomps_zh":       "zero_shot",
     "hanzi_structure": "zero_shot",
     "hanzi_pinyin":    "zero_shot",
     "word_fmri":       "cogbench",
@@ -39,6 +40,7 @@ TASK_CATEGORY = {
 # word_fmri and fmri both share the "cogbench" prepare function.
 TASK_TO_PREPARE_NAME = {
     "zhoblimp":        "zhoblimp",
+    "xcomps_zh":       "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":    "hanzi_pinyin",
     "word_fmri":       "cogbench",
@@ -63,6 +65,7 @@ FINETUNE_SPECS = {
 # Zero-shot task → data directory name
 ZERO_SHOT_DATA_DIRS = {
     "zhoblimp":       "zhoblimp",
+    "xcomps_zh":      "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":   "hanzi_pinyin",
 }
@@ -120,6 +123,7 @@ def _result_exists(results_dir, model_stem, backend, task):
 def cmd_download(args):
     from prepare_chinese_data import (
         prepare_zhoblimp,
+        prepare_xcomps_zh,
         prepare_hanzi_structure,
         prepare_hanzi_pinyin,
         prepare_cogbench,
@@ -134,6 +138,7 @@ def cmd_download(args):
 
     prepare_map = {
         "zhoblimp":        prepare_zhoblimp,
+        "xcomps_zh":       prepare_xcomps_zh,
         "hanzi_structure": prepare_hanzi_structure,
         "hanzi_pinyin":    prepare_hanzi_pinyin,
         "cogbench":        prepare_cogbench,
@@ -160,6 +165,7 @@ def cmd_download(args):
     else:
         all_prepare = [
             ("zhoblimp",        prepare_zhoblimp),
+            ("xcomps_zh",       prepare_xcomps_zh),
             ("hanzi_structure", prepare_hanzi_structure),
             ("hanzi_pinyin",    prepare_hanzi_pinyin),
             ("cogbench",        prepare_cogbench),

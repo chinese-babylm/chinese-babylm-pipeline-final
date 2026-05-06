@@ -7,7 +7,7 @@ This repository contains the evaluation pipeline for the **2026 Chinese BabyLM C
 
 | Track | Status | Description |
 |---|---|---|
-| **NLU Track** | Available | Minimal pairs (ZhoBLiMP) + fine-tuning (CLUE) |
+| **NLU Track** | Available | Minimal pairs (ZhoBLiMP, XCOMPS-ZH) + fine-tuning (CLUE) |
 | **Hanzi Track** | Available | Character structure and phonology minimal pairs |
 | **Cog Track** | Available | Brain-aligned evaluation with fMRI data |
 
@@ -30,7 +30,7 @@ The easiest way to run the full evaluation is with `pipeline.py`, which handles 
 python pipeline.py download
 ```
 
-This downloads and prepares all datasets into `evaluation_data/` (ZhoBLiMP, Hanzi, CogBench fMRI, CLUE fine-tuning data).
+This downloads and prepares all datasets into `evaluation_data/` (ZhoBLiMP, XCOMPS-ZH, Hanzi, CogBench fMRI, CLUE fine-tuning data).
 
 ### 2. Configure and run evaluation
 
@@ -42,7 +42,7 @@ models:
     backend: causal
 
 tasks:
-  zero_shot:    [zhoblimp, hanzi_structure, hanzi_pinyin]
+  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
   cogbench:     [word_fmri, fmri]
   finetune:     [afqmc, ocnli, tnews, cluewsc2020]
 ```
@@ -57,7 +57,7 @@ Results are written to `results/` and a summary table is printed at the end:
 
 ```
 =====================================================================
- Model          zhoblimp  hanzi_structure  hanzi_pinyin  word_fmri ...
+ Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  word_fmri ...
 =====================================================================
  Qwen3-0.6B        71.67             59.85          49.80       0.5495  ...
 =====================================================================
@@ -94,7 +94,7 @@ huggingface-cli login
 
 ### Sentence Zero-Shot
 
-Logit-based scoring of minimal pairs for Chinese linguistic phenomena (ZhoBLiMP).
+Logit-based scoring of minimal pairs for Chinese linguistic phenomena (ZhoBLiMP, XCOMPS-ZH).
 
 ```bash
 bash eval_zero_shot.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefix>
@@ -227,6 +227,7 @@ bash collate_preds.sh <model_name> <backend> <track>
 | Track | Task | Dataset | Source |
 |---|---|---|---|
 | NLU — Zero-shot | ZhoBLiMP | Minimal pairs (syntax, semantics, etc.) | `chinese-babylm-org/zhoblimp` |
+| NLU — Zero-shot | XCOMPS-ZH | Concept-property compatibility minimal pairs | `chinese-babylm-org/xcomps-zh` |
 | NLU — Fine-tuning | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020 | `clue` (HuggingFace) |
 | Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-structure` |
 | Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-pinyin` |
@@ -285,7 +286,7 @@ assert total_tokens <= 100_000_000, "Dataset exceeds 100M token limit"
 
 | 赛道 | 状态 | 说明 |
 |---|---|---|
-| **NLU 赛道** | 可用 | 最小对评测（ZhoBLiMP）+ 微调（CLUE） |
+| **NLU 赛道** | 可用 | 最小对评测（ZhoBLiMP、XCOMPS-ZH）+ 微调（CLUE） |
 | **汉字赛道** | 可用 | 汉字结构与语音最小对评测 |
 | **Cog 赛道** | 可用 | 基于 fMRI 数据的脑对齐评测 |
 
@@ -308,7 +309,7 @@ assert total_tokens <= 100_000_000, "Dataset exceeds 100M token limit"
 python pipeline.py download
 ```
 
-自动下载并准备所有数据集到 `evaluation_data/`（ZhoBLiMP、汉字数据集、CogBench fMRI、CLUE 微调数据）。
+自动下载并准备所有数据集到 `evaluation_data/`（ZhoBLiMP、XCOMPS-ZH、汉字数据集、CogBench fMRI、CLUE 微调数据）。
 
 ### 2. 配置并运行评测
 
@@ -320,7 +321,7 @@ models:
     backend: causal
 
 tasks:
-  zero_shot:    [zhoblimp, hanzi_structure, hanzi_pinyin]
+  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
   cogbench:     [word_fmri, fmri]
   finetune:     [afqmc, ocnli, tnews, cluewsc2020]
 ```
@@ -335,7 +336,7 @@ python pipeline.py eval --config config.yaml
 
 ```
 =====================================================================
- Model          zhoblimp  hanzi_structure  hanzi_pinyin  word_fmri ...
+ Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  word_fmri ...
 =====================================================================
  Qwen3-0.6B        67.3             72.1          58.4       0.31  ...
 =====================================================================
@@ -372,7 +373,7 @@ huggingface-cli login
 
 ### 句子零样本
 
-基于对数概率对中文最小对进行语言现象评测（ZhoBLiMP）。
+基于对数概率对中文最小对进行语言现象评测（ZhoBLiMP、XCOMPS-ZH）。
 
 ```bash
 bash eval_zero_shot.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefix>
@@ -505,6 +506,7 @@ bash collate_preds.sh <model_name> <backend> <track>
 | 赛道 | 任务 | 数据集 | 来源 |
 |---|---|---|---|
 | NLU — 零样本 | ZhoBLiMP | 最小对（句法、语义等） | `chinese-babylm-org/zhoblimp` |
+| NLU — 零样本 | XCOMPS-ZH | 概念-属性兼容性最小对 | `chinese-babylm-org/xcomps-zh` |
 | NLU — 微调 | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020 | `clue`（HuggingFace） |
 | 汉字 | hanzi-structure | 汉字部件结构 | `chinese-babylm-org/hanzi-structure` |
 | 汉字 | hanzi-pinyin | 汉字语音 | `chinese-babylm-org/hanzi-pinyin` |

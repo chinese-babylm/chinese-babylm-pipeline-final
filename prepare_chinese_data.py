@@ -3,6 +3,8 @@ Download and convert Chinese evaluation datasets to JSONL format.
 
 Zero-shot (NLU Track):
   - ZhoBLiMP (chinese-babylm-org/zhoblimp): Chinese minimal pairs
+  - XCOMPS-ZH (chinese-babylm-org/xcomps-zh): Chinese conceptual property
+    minimal pairs
 
 Zero-shot (Hanzi Track):
   - hanzi-structure (chinese-babylm-org/hanzi-structure): character structure minimal pairs
@@ -76,6 +78,60 @@ def prepare_zhoblimp(output_dir: pathlib.Path) -> None:
         paradigm_count += 1
 
     print(f"  Processed {paradigm_count} paradigms")
+
+
+# ──────────────────────────────────────────────
+# XCOMPS-ZH  (NLU Track)
+# ──────────────────────────────────────────────
+
+def _suffix_after_prefix(sentence: str, prefix: str, fallback: str) -> str:
+    """Return the sentence suffix after *prefix*, preserving punctuation."""
+    if sentence.startswith(prefix):
+        suffix = sentence[len(prefix):]
+        if suffix:
+            return suffix
+    return fallback
+
+
+def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
+    """Download XCOMPS-ZH from HuggingFace and write as JSONL."""
+    print("=== XCOMPS-ZH ===")
+    full_dir = output_dir / "full_eval" / "xcomps_zh"
+    fast_dir = output_dir / "fast_eval" / "xcomps_zh"
+
+    repo_id = "chinese-babylm-org/xcomps-zh"
+    print(f"  Loading from {repo_id} ...")
+    ds = load_dataset(repo_id, split="train")
+
+    rows = []
+    for item in ds:
+        acceptable_sent = item["acceptable_sent"]
+        unacceptable_sent = item["unacceptable_sent"]
+        acceptable_concept = item["acceptable_concept"]
+        unacceptable_concept = item["unacceptable_concept"]
+        prop = item["property"]
+        rows.append({
+            "sentence_good": acceptable_sent,
+            "sentence_bad": unacceptable_sent,
+            "completion_good": _suffix_after_prefix(
+                acceptable_sent, acceptable_concept, prop,
+            ),
+            "completion_bad": _suffix_after_prefix(
+                unacceptable_sent, unacceptable_concept, prop,
+            ),
+            "prefix_good": acceptable_concept,
+            "prefix_bad": unacceptable_concept,
+            "acceptable_concept": acceptable_concept,
+            "unacceptable_concept": unacceptable_concept,
+            "property": prop,
+            "negative_sample_type": item.get("negative_sample_type", "xcomps_zh"),
+            "similarity": item.get("similarity"),
+            "UID": item.get("negative_sample_type", "xcomps_zh"),
+            "phenomenon": "xcomps_zh",
+        })
+
+    write_jsonl(rows, full_dir / "xcomps_zh.jsonl")
+    write_jsonl(rows[:100], fast_dir / "xcomps_zh.jsonl")
 
 
 # ──────────────────────────────────────────────
@@ -245,6 +301,7 @@ def main():
     args = parser.parse_args()
 
     prepare_zhoblimp(args.output_dir)
+    prepare_xcomps_zh(args.output_dir)
     prepare_hanzi_structure(args.output_dir)
     prepare_hanzi_pinyin(args.output_dir)
     prepare_cogbench(args.output_dir)
