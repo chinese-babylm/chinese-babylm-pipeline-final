@@ -20,7 +20,7 @@ import sys
 ALL_TASKS = [
     "zhoblimp", "xcomps_zh", "hanzi_structure", "hanzi_pinyin",
     "word_fmri", "fmri",
-    "afqmc", "ocnli", "tnews", "cluewsc2020",
+    "afqmc", "ocnli", "tnews", "cluewsc2020", "c3"
 ]
 
 TASK_CATEGORY = {
@@ -34,6 +34,7 @@ TASK_CATEGORY = {
     "ocnli":           "finetune",
     "tnews":           "finetune",
     "cluewsc2020":     "finetune",
+    "c3":              "finetune",
 }
 
 # Maps eval task name to the prepare function key.
@@ -49,6 +50,7 @@ TASK_TO_PREPARE_NAME = {
     "ocnli":           "ocnli",
     "tnews":           "tnews",
     "cluewsc2020":     "cluewsc2020",
+    "c3":              "c3",
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -60,6 +62,7 @@ FINETUNE_SPECS = {
     "ocnli":       {"num_labels": 3,  "metrics": ["accuracy"]},
     "tnews":       {"num_labels": 15, "metrics": ["accuracy"]},
     "cluewsc2020": {"num_labels": 2,  "metrics": ["accuracy", "f1", "mcc"], "use_wsc_epochs": True},
+    "c3":          {"num_labels": 4,  "metrics": ["accuracy"]},
 }
 
 # Zero-shot task → data directory name
@@ -131,6 +134,7 @@ def cmd_download(args):
         prepare_ocnli,
         prepare_tnews,
         prepare_cluewsc2020,
+        prepare_c3,
     )
 
     output_dir = pathlib.Path(args.eval_dir)
@@ -146,6 +150,7 @@ def cmd_download(args):
         "ocnli":           prepare_ocnli,
         "tnews":           prepare_tnews,
         "cluewsc2020":     prepare_cluewsc2020,
+        "c3":              prepare_c3,
     }
 
     if args.tasks:
@@ -173,6 +178,7 @@ def cmd_download(args):
             ("ocnli",           prepare_ocnli),
             ("tnews",           prepare_tnews),
             ("cluewsc2020",     prepare_cluewsc2020),
+            ("c3",              prepare_c3),
         ]
         for name, fn in all_prepare:
             print(f"  Preparing {name} ...")

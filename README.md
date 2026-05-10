@@ -44,7 +44,7 @@ models:
 tasks:
   zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
   cogbench:     [word_fmri, fmri]
-  finetune:     [afqmc, ocnli, tnews, cluewsc2020]
+  finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3]
 ```
 
 Then run:
@@ -117,7 +117,7 @@ Sequence classification on Chinese CLUE tasks.
 bash eval_finetuning.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefix> [lr] [batch_size] [max_epochs] [wsc_epochs] [seed]
 ```
 
-**Tasks:** AFQMC, OCNLI, TNEWS, CLUEWSC2020
+**Tasks:** AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3
 
 ---
 
@@ -228,7 +228,7 @@ bash collate_preds.sh <model_name> <backend> <track>
 |---|---|---|---|
 | NLU — Zero-shot | ZhoBLiMP | Minimal pairs (syntax, semantics, etc.) | `chinese-babylm-org/zhoblimp` |
 | NLU — Zero-shot | XCOMPS-ZH | Concept-property compatibility minimal pairs | `chinese-babylm-org/xcomps-zh` |
-| NLU — Fine-tuning | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020 | `clue` (HuggingFace) |
+| NLU — Fine-tuning | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3 | `clue` (HuggingFace) |
 | Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-structure` |
 | Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-pinyin` |
 | Cog | CogBench | fMRI brain recordings | `zhiheng-qian/cogbench` |
