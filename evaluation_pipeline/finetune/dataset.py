@@ -50,6 +50,8 @@ class Dataset(torch.utils.data.Dataset):
                 load(["sentence1"], ["sentence2"])
             case "ocnli":
                 load(["sentence1"], ["sentence2"])
+            case "diagnostic_nli":
+                load(["sentence1"], ["sentence2"])
             case "tnews":
                 load(["sentence"])
             case "cluewsc2020":
@@ -197,6 +199,8 @@ class PredictDataset(torch.utils.data.Dataset):
             case "afqmc":
                 load(["sentence1"], ["sentence2"])
             case "ocnli":
+                load(["sentence1"], ["sentence2"])
+            case "diagnostic_nli":
                 load(["sentence1"], ["sentence2"])
             case "tnews":
                 load(["sentence"])

@@ -19,6 +19,7 @@ Fine-tuning (CLUE):
   - TNEWS: news topic classification
   - CLUEWSC2020: pronoun disambiguation
     - C3: multiple-choice reading comprehension
+    - diagnostic_nli: OCNLI-trained NLI evaluated on ChineseNLIProbing diagnostics
 
 Usage:
     python prepare_chinese_data.py [--output_dir evaluation_data]
@@ -31,6 +32,7 @@ import json
 import pathlib
 import tarfile
 import unicodedata
+import urllib.request
 
 from datasets import load_dataset
 from huggingface_hub import hf_hub_download, list_repo_files
@@ -257,6 +259,70 @@ def prepare_ocnli(output_dir: pathlib.Path) -> None:
         write_jsonl(rows, clue_dir / f"{out_name}.jsonl")
 
 
+NLI_LABEL_MAP = {
+    "neutral": 0,
+    "entailment": 1,
+    "contradiction": 2,
+}
+
+DIAGNOSTIC_NLI_URL = (
+    "https://raw.githubusercontent.com/huhailinguist/ChineseNLIProbing/"
+    "main/data/diagnostics-new-with-categories.json"
+)
+
+
+def _load_remote_json_records(url: str) -> list[dict]:
+    with urllib.request.urlopen(url) as response:
+        payload = response.read().decode("utf-8")
+
+    stripped = payload.lstrip()
+    if stripped.startswith("["):
+        data = json.loads(payload)
+        return data if isinstance(data, list) else [data]
+
+    records = []
+    for line in payload.splitlines():
+        line = line.strip()
+        if line:
+            records.append(json.loads(line))
+    return records
+
+
+def _normalize_nli_label(label: str | int) -> int:
+    if isinstance(label, int):
+        return label
+    return NLI_LABEL_MAP[label.strip().lower()]
+
+
+def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
+    """Diagnostic NLI: train on OCNLI train, evaluate on ChineseNLIProbing."""
+    print("=== Diagnostic NLI ===")
+    clue_dir = output_dir / "full_eval" / "clue"
+
+    train_rows = []
+    for item in load_dataset("clue", "ocnli", split="train"):
+        if item["label"] == -1:
+            continue
+        train_rows.append({
+            "sentence1": item["sentence1"],
+            "sentence2": item["sentence2"],
+            "label": item["label"],
+        })
+    write_jsonl(train_rows, clue_dir / "diagnostic_nli.train.jsonl")
+
+    valid_rows = []
+    for item in _load_remote_json_records(DIAGNOSTIC_NLI_URL):
+        valid_rows.append({
+            "sentence1": item["sentence1"],
+            "sentence2": item["sentence2"],
+            "label": _normalize_nli_label(item["label"]),
+            "phenomenon": item.get("phenomenon"),
+            "source": item.get("source"),
+            "seed_word": item.get("seed_word"),
+        })
+    write_jsonl(valid_rows, clue_dir / "diagnostic_nli.valid.jsonl")
+
+
 def prepare_tnews(output_dir: pathlib.Path) -> None:
     """TNEWS: news topic classification, 15 labels."""
     print("=== TNEWS ===")
@@ -364,6 +430,7 @@ def main():
     prepare_tnews(args.output_dir)
     prepare_cluewsc2020(args.output_dir)
     prepare_c3(args.output_dir)
+    prepare_diagnostic_nli(args.output_dir)
 
     print("\nDone! All Chinese evaluation data has been prepared.")
 
