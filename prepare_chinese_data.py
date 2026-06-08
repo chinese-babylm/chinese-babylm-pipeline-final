@@ -30,11 +30,10 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
-import tarfile
 import unicodedata
 
 from datasets import load_dataset
-from huggingface_hub import hf_hub_download, list_repo_files
+from huggingface_hub import hf_hub_download, list_repo_files, snapshot_download
 
 
 def write_jsonl(data: list[dict], path: pathlib.Path) -> None:
@@ -208,28 +207,59 @@ def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
 # CogBench  (Cog Track)
 # ──────────────────────────────────────────────
 
-COGBENCH_REPO = "zhiheng-qian/cogbench"
-COGBENCH_TAR = "cogbench-fmri-0415.tar.gz"
-COGBENCH_DIR = "cogbench-fmri-0415"
+COGBENCH_REPO = "chinese-babylm-org/cogbench-full"
+COGBENCH_DIR = "cogbench-fmri-final"
+COGBENCH_SPLITS = ("train", "dev", "test")
+
+
+def _cogbench_split_ready(split_dir: pathlib.Path) -> bool:
+    if not split_dir.is_dir():
+        return False
+    if not (split_dir / "word").is_dir():
+        return False
+    if not (split_dir / "word_fmri").is_dir():
+        return False
+    return (split_dir / "fmri").is_dir() or (split_dir / "fmri-selected").is_dir()
+
+
+def _normalize_cogbench_layout(dest_dir: pathlib.Path) -> None:
+    for split_name in COGBENCH_SPLITS:
+        split_dir = dest_dir / split_name
+        legacy_fmri_dir = split_dir / "fmri-selected"
+        fmri_dir = split_dir / "fmri"
+        if legacy_fmri_dir.is_dir() and not fmri_dir.exists():
+            legacy_fmri_dir.rename(fmri_dir)
+
+
+def _has_prepared_cogbench_layout(dest_dir: pathlib.Path) -> bool:
+    required_splits = ("train", "dev")
+    return all(_cogbench_split_ready(dest_dir / split_name) for split_name in required_splits)
 
 
 def prepare_cogbench(output_dir: pathlib.Path) -> None:
-    """Download and extract CogBench fMRI data from HuggingFace."""
+    """Download CogBench split data from HuggingFace and normalize its layout."""
     print("=== CogBench ===")
     dest_dir = output_dir / COGBENCH_DIR
 
-    if dest_dir.exists():
+    _normalize_cogbench_layout(dest_dir)
+    if _has_prepared_cogbench_layout(dest_dir):
         print(f"  {dest_dir} already exists, skipping download.")
         return
 
-    print(f"  Downloading {COGBENCH_TAR} from {COGBENCH_REPO} ...")
-    local_path = hf_hub_download(repo_id=COGBENCH_REPO, filename=COGBENCH_TAR, repo_type="dataset")
+    print(f"  Downloading split data from {COGBENCH_REPO} ...")
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    snapshot_download(
+        repo_id=COGBENCH_REPO,
+        repo_type="dataset",
+        local_dir=dest_dir,
+        allow_patterns=[f"{split_name}/**" for split_name in COGBENCH_SPLITS],
+    )
+    _normalize_cogbench_layout(dest_dir)
 
-    output_dir = output_dir / ".."
-    print(f"  Extracting to {output_dir} ...")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(local_path, "r") as tar:
-        tar.extractall(path=output_dir)
+    if not _has_prepared_cogbench_layout(dest_dir):
+        raise FileNotFoundError(
+            f"Downloaded CogBench data is missing required split directories under {dest_dir}"
+        )
 
     print(f"  Done: {dest_dir}")
 

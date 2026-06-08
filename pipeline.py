@@ -88,8 +88,19 @@ def _data_exists(eval_dir, task):
         d = eval_path / "full_eval" / ZERO_SHOT_DATA_DIRS[task]
         return d.is_dir() and any(d.iterdir())
     elif task in ("word_fmri", "fmri"):
-        d = eval_path / "cogbench-fmri-0415"
-        return d.is_dir() and any(d.iterdir())
+        d = eval_path / "cogbench-fmri-final"
+        train_dir = d / "train"
+        dev_dir = d / "dev"
+        return (
+            train_dir.is_dir()
+            and dev_dir.is_dir()
+            and (train_dir / "word").is_dir()
+            and (train_dir / "word_fmri").is_dir()
+            and ((train_dir / "fmri").is_dir() or (train_dir / "fmri-selected").is_dir())
+            and (dev_dir / "word").is_dir()
+            and (dev_dir / "word_fmri").is_dir()
+            and ((dev_dir / "fmri").is_dir() or (dev_dir / "fmri-selected").is_dir())
+        )
     elif task in FINETUNE_SPECS:
         f = eval_path / "full_eval" / "clue" / f"{task}.train.jsonl"
         return f.exists()
@@ -231,7 +242,7 @@ def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir):
         "--model_path_or_name", model_path,
         "--backend", backend,
         "--task", task,
-        "--data_path", str(pathlib.Path(eval_dir) / "cogbench-fmri-0415"),
+        "--data_path", str(pathlib.Path(eval_dir) / "cogbench-fmri-final"),
         "--output_dir", results_dir,
         "--save_predictions",
     ]
