@@ -18,14 +18,13 @@ import sys
 # ─────────────────────────────────────────────────────────────────────────────
 
 ALL_TASKS = [
-    "zhoblimp", "xcomps_zh", "hanzi_structure", "hanzi_pinyin",
+    "zhoblimp", "hanzi_structure", "hanzi_pinyin",
     "word_fmri", "fmri",
-    "afqmc", "ocnli", "tnews", "cluewsc2020", "c3", "diagnostic_nli"
+    "afqmc", "ocnli", "tnews", "cluewsc2020",
 ]
 
 TASK_CATEGORY = {
     "zhoblimp":        "zero_shot",
-    "xcomps_zh":       "zero_shot",
     "hanzi_structure": "zero_shot",
     "hanzi_pinyin":    "zero_shot",
     "word_fmri":       "cogbench",
@@ -34,15 +33,12 @@ TASK_CATEGORY = {
     "ocnli":           "finetune",
     "tnews":           "finetune",
     "cluewsc2020":     "finetune",
-    "c3":              "finetune",
-    "diagnostic_nli":  "finetune",
 }
 
 # Maps eval task name to the prepare function key.
 # word_fmri and fmri both share the "cogbench" prepare function.
 TASK_TO_PREPARE_NAME = {
     "zhoblimp":        "zhoblimp",
-    "xcomps_zh":       "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":    "hanzi_pinyin",
     "word_fmri":       "cogbench",
@@ -51,8 +47,6 @@ TASK_TO_PREPARE_NAME = {
     "ocnli":           "ocnli",
     "tnews":           "tnews",
     "cluewsc2020":     "cluewsc2020",
-    "c3":              "c3",
-    "diagnostic_nli":  "diagnostic_nli",
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -63,15 +57,12 @@ FINETUNE_SPECS = {
     "afqmc":       {"num_labels": 2,  "metrics": ["accuracy", "f1", "mcc"]},
     "ocnli":       {"num_labels": 3,  "metrics": ["accuracy"]},
     "tnews":       {"num_labels": 15, "metrics": ["accuracy"]},
-    "cluewsc2020": {"num_labels": 2,  "metrics": ["accuracy", "f1", "mcc"], "use_wsc_epochs": True},
-    "c3":          {"num_labels": 4,  "metrics": ["accuracy"]},
-    "diagnostic_nli": {"num_labels": 3,  "metrics": ["accuracy"]},
+    "cluewsc2020": {"num_labels": 2,  "metrics": ["accuracy", "f1", "mcc"]},
 }
 
 # Zero-shot task → data directory name
 ZERO_SHOT_DATA_DIRS = {
     "zhoblimp":       "zhoblimp",
-    "xcomps_zh":      "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":   "hanzi_pinyin",
 }
@@ -129,7 +120,6 @@ def _result_exists(results_dir, model_stem, backend, task):
 def cmd_download(args):
     from prepare_chinese_data import (
         prepare_zhoblimp,
-        prepare_xcomps_zh,
         prepare_hanzi_structure,
         prepare_hanzi_pinyin,
         prepare_cogbench,
@@ -137,8 +127,6 @@ def cmd_download(args):
         prepare_ocnli,
         prepare_tnews,
         prepare_cluewsc2020,
-        prepare_c3,
-        prepare_diagnostic_nli,
     )
 
     output_dir = pathlib.Path(args.eval_dir)
@@ -146,7 +134,6 @@ def cmd_download(args):
 
     prepare_map = {
         "zhoblimp":        prepare_zhoblimp,
-        "xcomps_zh":       prepare_xcomps_zh,
         "hanzi_structure": prepare_hanzi_structure,
         "hanzi_pinyin":    prepare_hanzi_pinyin,
         "cogbench":        prepare_cogbench,
@@ -154,8 +141,6 @@ def cmd_download(args):
         "ocnli":           prepare_ocnli,
         "tnews":           prepare_tnews,
         "cluewsc2020":     prepare_cluewsc2020,
-        "c3":              prepare_c3,
-        "diagnostic_nli":  prepare_diagnostic_nli,
     }
 
     if args.tasks:
@@ -175,7 +160,6 @@ def cmd_download(args):
     else:
         all_prepare = [
             ("zhoblimp",        prepare_zhoblimp),
-            ("xcomps_zh",       prepare_xcomps_zh),
             ("hanzi_structure", prepare_hanzi_structure),
             ("hanzi_pinyin",    prepare_hanzi_pinyin),
             ("cogbench",        prepare_cogbench),
@@ -183,8 +167,6 @@ def cmd_download(args):
             ("ocnli",           prepare_ocnli),
             ("tnews",           prepare_tnews),
             ("cluewsc2020",     prepare_cluewsc2020),
-            ("c3",              prepare_c3),
-            ("diagnostic_nli",  prepare_diagnostic_nli),
         ]
         for name, fn in all_prepare:
             print(f"  Preparing {name} ...")
@@ -209,9 +191,9 @@ def _run(cmd, task_label):
         )
 
 
-def _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir):
+def _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir, save_item_with_unk=False):
     data_dir = ZERO_SHOT_DATA_DIRS[task]
-    return [
+    cmd = [
         sys.executable, "-m", "evaluation_pipeline.sentence_zero_shot.run",
         "--model_path_or_name", model_path,
         "--backend", backend,
@@ -220,6 +202,9 @@ def _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir):
         "--output_dir", results_dir,
         "--save_predictions",
     ]
+    if save_item_with_unk and task in ("hanzi_structure", "hanzi_pinyin"):
+        cmd.append("--save_item_with_unk")
+    return cmd
 
 
 def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir):
@@ -237,7 +222,6 @@ def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir):
 def _build_finetune_cmd(model_path, backend, task, eval_dir, results_dir, hparams):
     spec = FINETUNE_SPECS[task]
     clue_dir = pathlib.Path(eval_dir) / "full_eval" / "clue"
-    epochs = hparams["wsc_epochs"] if spec.get("use_wsc_epochs") else hparams["max_epochs"]
 
     cmd = [
         sys.executable, "-m", "evaluation_pipeline.finetune.run",
@@ -249,7 +233,7 @@ def _build_finetune_cmd(model_path, backend, task, eval_dir, results_dir, hparam
         "--num_labels", str(spec["num_labels"]),
         "--batch_size", str(hparams["batch_size"]),
         "--learning_rate", str(hparams["lr"]),
-        "--num_epochs", str(epochs),
+        "--num_epochs", str(hparams["max_epochs"]),
         "--sequence_length", str(hparams["sequence_length"]),
         "--results_dir", results_dir,
         "--metrics", *spec["metrics"],
@@ -405,13 +389,15 @@ def cmd_eval(args):
     eval_dir    = cfg.get("eval_dir", "evaluation_data")
     results_dir = args.results_dir if args.results_dir else cfg.get("results_dir", "results")
 
-    hparams = cfg.get("finetune_hparams", {})
-    hparams.setdefault("lr",         3e-5)
-    hparams.setdefault("batch_size", 32)
-    hparams.setdefault("max_epochs", 10)
-    hparams.setdefault("wsc_epochs", 30)
-    hparams.setdefault("sequence_length", 128)
-    hparams.setdefault("seed",       42)
+    save_item_with_unk = cfg.get("save_item_with_unk", False)
+
+    hparams_cfg = cfg.get("finetune_hparams", {})
+    task_overrides = hparams_cfg.pop("task_overrides", {}) or {}
+    hparams_cfg.setdefault("lr",              3e-5)
+    hparams_cfg.setdefault("batch_size",      32)
+    hparams_cfg.setdefault("max_epochs",      10)
+    hparams_cfg.setdefault("sequence_length", 128)
+    hparams_cfg.setdefault("seed",            42)
 
     # ── Determine task lists (--tasks overrides config) ──────────────────────
     if args.tasks:
@@ -438,7 +424,7 @@ def cmd_eval(args):
                 print(f"\n=== Skipping {stem} on {task} (result already exists). "
                       f"Use --force-redo to re-evaluate. ===")
                 continue
-            cmd = _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir)
+            cmd = _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir, save_item_with_unk)
             _run(cmd, f"{stem} on {task}")
 
         for task in cogbench_tasks:
@@ -454,6 +440,7 @@ def cmd_eval(args):
                 print(f"\n=== Skipping {stem} on {task} (result already exists). "
                       f"Use --force-redo to re-evaluate. ===")
                 continue
+            hparams = {**hparams_cfg, **task_overrides.get(task, {})}
             cmd = _build_finetune_cmd(model_path, backend, task, eval_dir, results_dir, hparams)
             _run(cmd, f"{stem} on {task}")
 
@@ -513,6 +500,66 @@ def _gather_one_config(config_path, results_dir_override=None):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Leaderboard export
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Metric key for each task category in the leaderboard JSON
+_EXPORT_METRIC = {
+    "zero_shot": "accuracy",
+    "finetune":  "accuracy",
+    "cogbench":  "mean",
+}
+
+
+def _build_leaderboard_entry(task_scores):
+    """Convert a model's {task: score_0_100} dict to leaderboard JSON format.
+
+    Scores are converted from the internal 0-100 scale to 0-1.
+    Tasks with no result (None) are omitted.
+    """
+    entry = {}
+    for task in ALL_TASKS:
+        score = task_scores.get(task)
+        if score is None:
+            continue
+        metric_key = _EXPORT_METRIC[TASK_CATEGORY[task]]
+        entry[task] = {metric_key: score / 100.0}
+    return entry
+
+
+def _export_leaderboard(export_path, combined_scores, *, is_multi):
+    """Write leaderboard-compatible JSON file(s).
+
+    If *is_multi* is True (directory of configs / multiple models), one file
+    per model is written with the model name appended to the base filename.
+    """
+    export_path = pathlib.Path(export_path)
+    model_paths = list(combined_scores.keys())
+
+    if not model_paths:
+        return
+
+    if is_multi and len(model_paths) > 1:
+        stem = export_path.stem
+        suffix = export_path.suffix or ".json"
+        for model_path in model_paths:
+            model_name = pathlib.Path(model_path).name
+            out = export_path.with_name(f"{stem}_{model_name}{suffix}")
+            entry = _build_leaderboard_entry(combined_scores[model_path])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
+                           encoding="utf-8")
+            print(f"  Exported: {out}")
+    else:
+        entry = _build_leaderboard_entry(combined_scores[model_paths[0]])
+        export_path = export_path if export_path.suffix else export_path.with_suffix(".json")
+        export_path.parent.mkdir(parents=True, exist_ok=True)
+        export_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
+                               encoding="utf-8")
+        print(f"  Exported: {export_path}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Subcommand: gather
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -549,6 +596,9 @@ def cmd_gather(args):
 
     print(f"\nCollected results for {len(combined_scores)} model(s).")
     _print_summary(ALL_TASKS, combined_scores)
+
+    if args.export:
+        _export_leaderboard(args.export, combined_scores, is_multi=config_path.is_dir())
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -734,6 +784,15 @@ def main():
         "--results_dir",
         default=None,
         help="Override the results directory from the config(s)",
+    )
+    ga_parser.add_argument(
+        "--export", "-e",
+        default=None,
+        metavar="PATH",
+        help="Export results to a JSON file compatible with the "
+             "ChineseBabyLM 2026 Leaderboard submission format. "
+             "With a directory of configs, one JSON per model is "
+             "written (model name appended to the filename).",
     )
     ga_parser.set_defaults(func=cmd_gather)
 

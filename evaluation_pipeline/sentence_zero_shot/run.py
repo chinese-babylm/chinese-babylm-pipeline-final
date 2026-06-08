@@ -21,7 +21,7 @@ def _parse_arguments():
 
     # Required parameters
     parser.add_argument("--data_path", required=True, type=pathlib.Path, help="Path to the data directory")
-    parser.add_argument("--task", required=True, type=str, help="The task that is being evaluated.", choices=["blimp", "ewok", "entity_tracking", "wug_adj", "wug_past", "comps", "vqa", "winoground", "zhoblimp", "xcomps_zh", "hanzi_structure", "hanzi_pinyin"])
+    parser.add_argument("--task", required=True, type=str, help="The task that is being evaluated.", choices=["blimp", "ewok", "entity_tracking", "wug_adj", "wug_past", "comps", "vqa", "winoground", "zhoblimp", "hanzi_structure", "hanzi_pinyin"])
     parser.add_argument("--model_path_or_name", required=True, type=str, help="Path to the model to evaluate.")
     parser.add_argument("--backend", required=True, type=str, help="The evaluation backend strategy", choices=["mlm", "causal", "mntp", "enc_dec_mask", "enc_dec_prefix"])
 
@@ -39,20 +39,43 @@ def _parse_arguments():
     parser.add_argument("--non_causal_batch_size", default=64, type=int, help="Mini-batch size to process each batch of inputs involving masked tokens")
     parser.add_argument("--full_sentence_scores", action="store_true", help="Whether to use the entire sentence to calculate the sentence scores rather than just the completion. (Only implemented for EWoK)")
     parser.add_argument("--save_predictions", action="store_true", help="Whether or not to save predictions.")
+    parser.add_argument("--save_item_with_unk", action="store_true", help="Save items whose sentences contain UNK tokens to a JSONL file.")
 
     return parser.parse_args()
 
 
 def get_model(args: argparse.ArgumentParser):
+    kwargs = {
+        "trust_remote_code": True,
+        "revision": args.revision_name
+    }
+    
+    # Try using device_map to avoid meta-tensor issues safely 
+    try:
+        kwargs["device_map"] = DEVICE
+    except ImportError:
+        pass
+
     if args.backend in ["mlm", "mntp"]:
-        model = AutoModelForMaskedLM.from_pretrained(args.model_path_or_name, trust_remote_code=True, revision=args.revision_name)
+        model = AutoModelForMaskedLM.from_pretrained(args.model_path_or_name, **kwargs)
     elif args.backend == "causal":
-        model = AutoModelForCausalLM.from_pretrained(args.model_path_or_name, trust_remote_code=True, revision=args.revision_name)
+        model = AutoModelForCausalLM.from_pretrained(args.model_path_or_name, **kwargs)
     elif args.backend in ["enc_dec_mask", "enc_dec_prefix"]:
-        model = AutoModelForSeq2SeqLM.from_pretrained(args.model_path_or_name, trust_remote_code=True, revision=args.revision_name)
+        model = AutoModelForSeq2SeqLM.from_pretrained(args.model_path_or_name, **kwargs)
     else:
-        raise f"The backend {args.backend} is not implemented, please implemented yourself or raise an issue on the GitHub!"
-    model = model.to(DEVICE)
+        raise ValueError(f"The backend {args.backend} is not implemented, please implemented yourself or raise an issue on the GitHub!")
+    
+    # Fix for custom models missing 'all_tied_weights_keys'
+    if not hasattr(model, "all_tied_weights_keys"):
+        model.all_tied_weights_keys = getattr(model, "_tied_weights_keys", [])
+
+    try:
+        model = model.to(DEVICE)
+    except NotImplementedError as e:
+        # If accelerate successfully mapped the model, we safely ignore the meta tensor error
+        if "meta tensor" not in str(e).lower():
+            raise e
+
     model.eval()
 
     return model
@@ -173,7 +196,7 @@ def main():
     model = get_model(args)
     dataloader = get_dataloader(args)
     temperatures = get_temperatures(args)
-    results, predictions = compute_results(args, model, dataloader, temperatures)
+    results, predictions, unk_items = compute_results(args, model, dataloader, temperatures)
 
     # Process results
     if "wug" in args.task:
@@ -197,6 +220,14 @@ def main():
     # Save predictions
     if args.save_predictions:
         save_predictions(args, predictions, best_temp)
+
+    # Save items containing UNK tokens
+    if args.save_item_with_unk and unk_items:
+        unk_path = args.output_path / "unk_items.jsonl"
+        with unk_path.open("w", encoding="utf-8") as f:
+            for item in unk_items:
+                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+        print(f"Saved {len(unk_items)} item(s) with UNK tokens to {unk_path}")
 
 
 if __name__ == "__main__":
