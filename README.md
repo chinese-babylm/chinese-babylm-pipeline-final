@@ -241,9 +241,9 @@ bash collate_preds.sh <model_name> <backend> <track>
 |---|---|---|---|
 | NLU — Zero-shot | ZhoBLiMP | Minimal pairs (syntax, semantics, etc.) | `chinese-babylm-org/zhoblimp` |
 | NLU — Zero-shot | XCOMPS-ZH | Concept-property compatibility minimal pairs | `chinese-babylm-org/xcomps-zh` |
-| NLU — Fine-tuning | CLUE / diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`, ChineseNLIProbing |
-| Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-structure` |
-| Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-pinyin` |
+| NLU — Fine-tuning | CLUE / hidden diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`, `chinese-babylm-org/NLI-hidden` |
+| Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-final` |
+| Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-final` |
 | Cog | CogBench | fMRI brain recordings | `zhiheng-qian/cogbench` |
 
 ## Token Count
@@ -533,9 +533,9 @@ bash collate_preds.sh <model_name> <backend> <track>
 |---|---|---|---|
 | NLU — 零样本 | ZhoBLiMP | 最小对（句法、语义等） | `chinese-babylm-org/zhoblimp` |
 | NLU — 零样本 | XCOMPS-ZH | 概念-属性兼容性最小对 | `chinese-babylm-org/xcomps-zh` |
-| NLU — 微调 | CLUE / diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`、ChineseNLIProbing |
-| 汉字 | hanzi-structure | 汉字部件结构 | `chinese-babylm-org/hanzi-structure` |
-| 汉字 | hanzi-pinyin | 汉字语音 | `chinese-babylm-org/hanzi-pinyin` |
+| NLU — 微调 | CLUE / hidden diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`、`chinese-babylm-org/NLI-hidden` |
+| 汉字 | hanzi-structure | 汉字部件结构 | `chinese-babylm-org/hanzi-final` |
+| 汉字 | hanzi-pinyin | 汉字语音 | `chinese-babylm-org/hanzi-final` |
 | Cog | CogBench | fMRI 神经记录 | `zhiheng-qian/cogbench` |
 
 ## Token 计数

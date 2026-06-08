@@ -7,8 +7,8 @@ Zero-shot (NLU Track):
     minimal pairs
 
 Zero-shot (Hanzi Track):
-  - hanzi-structure (chinese-babylm-org/hanzi-structure): character structure minimal pairs
-  - hanzi-pinyin (chinese-babylm-org/hanzi-pinyin): character phonology minimal pairs
+  - hanzi-final (chinese-babylm-org/hanzi-final): character structure
+    and phonology minimal pairs
 
 Cog Track:
   - CogBench fMRI (zhiheng-qian/cogbench): fMRI brain data for ridge regression
@@ -19,7 +19,7 @@ Fine-tuning (CLUE):
   - TNEWS: news topic classification
   - CLUEWSC2020: pronoun disambiguation
     - C3: multiple-choice reading comprehension
-    - diagnostic_nli: OCNLI-trained NLI evaluated on ChineseNLIProbing diagnostics
+    - diagnostic_nli: OCNLI-trained NLI evaluated on hidden NLI diagnostics
 
 Usage:
     python prepare_chinese_data.py [--output_dir evaluation_data]
@@ -32,7 +32,6 @@ import json
 import pathlib
 import tarfile
 import unicodedata
-import urllib.request
 
 from datasets import load_dataset
 from huggingface_hub import hf_hub_download, list_repo_files
@@ -143,16 +142,16 @@ def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
 # ──────────────────────────────────────────────
 
 def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
-    """Download hanzi-structure from HuggingFace and write as JSONL."""
+    """Download final hanzi-structure data from HuggingFace and write as JSONL."""
     print("=== Hanzi Structure ===")
     full_dir = output_dir / "full_eval" / "hanzi_structure"
     fast_dir = output_dir / "fast_eval" / "hanzi_structure"
 
-    repo_id = "chinese-babylm-org/hanzi-structure"
+    repo_id = "chinese-babylm-org/hanzi-final"
     print(f"  Loading from {repo_id} ...")
     path = hf_hub_download(
         repo_id=repo_id,
-        filename="hanzi_structure_open.jsonl",
+        filename="hanzi_structure_hidden.jsonl",
         repo_type="dataset",
     )
     with open(path, encoding="utf-8") as f:
@@ -172,16 +171,16 @@ def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
 
 
 def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
-    """Download hanzi-pinyin from HuggingFace and write as JSONL."""
+    """Download final hanzi-pinyin data from HuggingFace and write as JSONL."""
     print("=== Hanzi Pinyin ===")
     full_dir = output_dir / "full_eval" / "hanzi_pinyin"
     fast_dir = output_dir / "fast_eval" / "hanzi_pinyin"
 
-    repo_id = "chinese-babylm-org/hanzi-pinyin"
+    repo_id = "chinese-babylm-org/hanzi-final"
     print(f"  Loading from {repo_id} ...")
     path = hf_hub_download(
         repo_id=repo_id,
-        filename="hanzi_pinyin_open_2000.jsonl",
+        filename="hanzi_pinyin_hidden_2000.jsonl",
         repo_type="dataset",
     )
     with open(path, encoding="utf-8") as f:
@@ -277,15 +276,13 @@ NLI_LABEL_MAP = {
     "contradiction": 2,
 }
 
-DIAGNOSTIC_NLI_URL = (
-    "https://raw.githubusercontent.com/huhailinguist/ChineseNLIProbing/"
-    "main/data/diagnostics-new-with-categories.json"
-)
+DIAGNOSTIC_NLI_REPO = "chinese-babylm-org/NLI-hidden"
+DIAGNOSTIC_NLI_FILE = "diagnostics-new-with-categories.json"
 
 
-def _load_remote_json_records(url: str) -> list[dict]:
-    with urllib.request.urlopen(url) as response:
-        payload = response.read().decode("utf-8")
+def _load_hf_json_records(repo_id: str, filename: str) -> list[dict]:
+    path = hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset")
+    payload = pathlib.Path(path).read_text(encoding="utf-8")
 
     stripped = payload.lstrip()
     if stripped.startswith("["):
@@ -307,7 +304,7 @@ def _normalize_nli_label(label: str | int) -> int:
 
 
 def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
-    """Diagnostic NLI: train on OCNLI train, evaluate on ChineseNLIProbing."""
+    """Diagnostic NLI: train on OCNLI train, evaluate on hidden NLI diagnostics."""
     print("=== Diagnostic NLI ===")
     clue_dir = output_dir / "full_eval" / "clue"
 
@@ -323,7 +320,7 @@ def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
     write_jsonl(train_rows, clue_dir / "diagnostic_nli.train.jsonl")
 
     valid_rows = []
-    for item in _load_remote_json_records(DIAGNOSTIC_NLI_URL):
+    for item in _load_hf_json_records(DIAGNOSTIC_NLI_REPO, DIAGNOSTIC_NLI_FILE):
         valid_rows.append({
             "sentence1": item["sentence1"],
             "sentence2": item["sentence2"],
