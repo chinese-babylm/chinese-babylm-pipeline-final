@@ -497,6 +497,35 @@ class CompletionRankingDataset(Dataset):
         elif self.backend == "enc_dec_prefix":
             processed_sentence_dict = self.process_enc_dec_prefix_sentences(sentence_dict, image)
 
+        unk_id = self.tokenizer.unk_token_id
+        has_unk = False
+        if unk_id is not None:
+            for key, val in processed_sentence_dict.items():
+                if not (key.endswith("_tokens") or key.endswith("_targets")):
+                    continue
+                if isinstance(val, torch.Tensor) and (val == unk_id).any():
+                    has_unk = True
+                    break
+                if isinstance(val, list):
+                    has_unk = any(
+                        isinstance(t, torch.Tensor) and (t == unk_id).any()
+                        for t in val
+                    )
+                    if has_unk:
+                        break
+        sentence_dict["has_unk"] = has_unk
+
+        if has_unk:
+            unk_chars = set()
+            for sent in sentence_dict["sentences"]:
+                if sent is None:
+                    continue
+                for ch in sent:
+                    ids = self.tokenizer.encode(ch, add_special_tokens=False)
+                    if unk_id in ids:
+                        unk_chars.add(ch)
+            sentence_dict["unk_chars"] = sorted(unk_chars)
+
         return sentence_dict, processed_sentence_dict, label, metadata, uid
 
     def collate_fn(self: CompletionRankingDataset, batch: tuple[dict[str, list[str] | list[None]], int, dict[str, str], str, Image | None]):

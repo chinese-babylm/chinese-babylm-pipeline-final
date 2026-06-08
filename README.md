@@ -13,6 +13,9 @@ This repository contains the evaluation pipeline for the **2026 Chinese BabyLM C
 
 ## Changelog
 
+**[2026/06/06]**
+See the final-evaluation, Hanzi, and pipeline update announcements: [announcements0606.md](announcements0606.md).
+
 **[2026/04/19]**
 1. Updated the ZhoBLiMP dataset (`chinese-babylm-org/zhoblimp`). Please use the latest version for all evaluations.
 2. Added detailed rules for pre-training data — see the [Token Count](#token-count) section.
@@ -22,7 +25,7 @@ This repository contains the evaluation pipeline for the **2026 Chinese BabyLM C
 
 ## Quickstart: Integrated Pipeline
 
-The easiest way to run the full evaluation is with `pipeline.py`, which handles data download, evaluation, and result reporting in two commands.
+The easiest way to run the full evaluation is with `pipeline.py`, which handles data download, evaluation, and result export.
 
 ### 1. Download all evaluation data
 
@@ -44,7 +47,7 @@ models:
 tasks:
   zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
   cogbench:     [word_fmri, fmri]
-  finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3]
+  finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3, diagnostic_nli]
 ```
 
 Then run:
@@ -69,6 +72,16 @@ Results are written to `results/` and a summary table is printed at the end:
 |---|---|---|
 | `--config` | `config.yaml` | Path to YAML config file |
 | `--results_dir` | from config | Override results directory |
+
+### 3. Export results for leaderboard submission
+
+After evaluation, export results to a JSON file compatible with the Chinese BabyLM leaderboard:
+
+```bash
+python pipeline.py gather -c config.yaml --export results.json
+```
+
+Scores are exported on a 0-1 scale. Tasks without results are omitted from the JSON.
 
 ---
 
@@ -117,7 +130,7 @@ Sequence classification on Chinese CLUE tasks.
 bash eval_finetuning.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefix> [lr] [batch_size] [max_epochs] [wsc_epochs] [seed]
 ```
 
-**Tasks:** AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3
+**Tasks:** AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli
 
 ---
 
@@ -228,18 +241,18 @@ bash collate_preds.sh <model_name> <backend> <track>
 |---|---|---|---|
 | NLU — Zero-shot | ZhoBLiMP | Minimal pairs (syntax, semantics, etc.) | `chinese-babylm-org/zhoblimp` |
 | NLU — Zero-shot | XCOMPS-ZH | Concept-property compatibility minimal pairs | `chinese-babylm-org/xcomps-zh` |
-| NLU — Fine-tuning | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3 | `clue` (HuggingFace) |
+| NLU — Fine-tuning | CLUE / diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`, ChineseNLIProbing |
 | Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-structure` |
 | Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-pinyin` |
 | Cog | CogBench | fMRI brain recordings | `zhiheng-qian/cogbench` |
 
 ## Token Count
 
-The training data must contain **no more than 100M tokens**, where tokens are defined as **Jieba word segments** (version 0.42.1).
+The training data must contain **no more than 102M words**, where words are defined as **Jieba word segments** (version 0.42.1).
 
 ### Option 1 — Use the official pre-training dataset
 
-The organizers provide a ready-to-use 100M-word dataset on HuggingFace Hub:
+The organizers provide a ready-to-use 102M-word dataset on HuggingFace Hub:
 
 https://huggingface.co/datasets/chinese-babylm-org/babylm-zho-100M
 
@@ -256,7 +269,7 @@ The token count for this dataset has already been verified by the organizers usi
 
 ### Option 2 — BYO (build your own) training data
 
-As long as its size is 100M words, as tokenized by jieba. If you choose a custom dataset, you must verify the token count yourself before submission. Count tokens with Jieba 0.42.1 as follows:
+As long as its size is 102M words, as tokenized by jieba. If you choose a custom dataset, you must verify the token count yourself before submission. Count tokens with Jieba 0.42.1 as follows:
 
 ```python
 import jieba  # version 0.42.1
@@ -266,7 +279,7 @@ for text in your_texts:          # iterate over all training samples
     total_tokens += len(list(jieba.cut(text)))
 
 print(f"Total Jieba tokens: {total_tokens:,}")
-assert total_tokens <= 100_000_000, "Dataset exceeds 100M token limit"
+assert total_tokens <= 102_000_000, "Dataset exceeds 102M token limit"
 ```
 
 **Rules:**
@@ -292,6 +305,9 @@ assert total_tokens <= 100_000_000, "Dataset exceeds 100M token limit"
 
 ## 更新日志
 
+**[2026/06/06]**
+最终评测、汉字评测和 pipeline 更新公告见：[announcements0606.md](announcements0606.md)。
+
 **[2026/04/19]**
 1. 更新了 ZhoBLiMP 数据集（`chinese-babylm-org/zhoblimp`），测试请以最新版本为准。
 2. 更新了关于预训练数据规则的详细说明，见 [Token 计数](#token-计数) 部分。
@@ -301,7 +317,7 @@ assert total_tokens <= 100_000_000, "Dataset exceeds 100M token limit"
 
 ## 快速开始：集成流水线
 
-推荐使用 `pipeline.py` 完成数据下载、评测和结果汇总，只需两条命令。
+推荐使用 `pipeline.py` 完成数据下载、评测和结果导出。
 
 ### 1. 下载所有评测数据
 
@@ -323,7 +339,7 @@ models:
 tasks:
   zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
   cogbench:     [word_fmri, fmri]
-  finetune:     [afqmc, ocnli, tnews, cluewsc2020]
+  finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3, diagnostic_nli]
 ```
 
 然后运行：
@@ -348,6 +364,16 @@ python pipeline.py eval --config config.yaml
 |---|---|---|
 | `--config` | `config.yaml` | YAML 配置文件路径 |
 | `--results_dir` | 来自配置文件 | 覆盖结果目录 |
+
+### 3. 导出结果用于排行榜提交
+
+评测完成后，将结果导出为与 Chinese BabyLM 排行榜兼容的 JSON 文件：
+
+```bash
+python pipeline.py gather -c config.yaml --export results.json
+```
+
+导出的分数为 0 到 1 之间的原始值。未评测的任务会从 JSON 中省略。
 
 ---
 
@@ -396,7 +422,7 @@ bash eval_zero_shot_fast_all_revisions.sh <model_path> <backend> <track>
 bash eval_finetuning.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefix> [lr] [batch_size] [max_epochs] [wsc_epochs] [seed]
 ```
 
-**任务：** AFQMC, OCNLI, TNEWS, CLUEWSC2020
+**任务：** AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli
 
 ---
 
@@ -507,18 +533,18 @@ bash collate_preds.sh <model_name> <backend> <track>
 |---|---|---|---|
 | NLU — 零样本 | ZhoBLiMP | 最小对（句法、语义等） | `chinese-babylm-org/zhoblimp` |
 | NLU — 零样本 | XCOMPS-ZH | 概念-属性兼容性最小对 | `chinese-babylm-org/xcomps-zh` |
-| NLU — 微调 | CLUE | AFQMC, OCNLI, TNEWS, CLUEWSC2020 | `clue`（HuggingFace） |
+| NLU — 微调 | CLUE / diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`、ChineseNLIProbing |
 | 汉字 | hanzi-structure | 汉字部件结构 | `chinese-babylm-org/hanzi-structure` |
 | 汉字 | hanzi-pinyin | 汉字语音 | `chinese-babylm-org/hanzi-pinyin` |
 | Cog | CogBench | fMRI 神经记录 | `zhiheng-qian/cogbench` |
 
 ## Token 计数
 
-训练数据的 **总 Token 数不得超过 1 亿（100M）**，Token 以 **Jieba 分词**（版本 0.42.1）为计量标准。
+训练数据的 **总词数不得超过 1.02 亿（102M）**，词以 **Jieba 分词**（版本 0.42.1）为计量标准。
 
 ### 方案 1 — 使用官方预训练数据集
 
-主办方在 HuggingFace Hub 提供了经过验证的 100M 词数据集：
+主办方在 HuggingFace Hub 提供了经过验证的 102M 词数据集：
 
 https://huggingface.co/datasets/chinese-babylm-org/babylm-zho-100M
 
@@ -535,7 +561,7 @@ ds = load_dataset("chinese-babylm-org/babylm-zho-100M")
 
 ### 方案 2 — 使用自选数据集（BYO）
 
-只要词数不超过 100M（以 Jieba 分词为准）即可。若选择自定义数据集，须在提交前自行核验词数总量。请按以下方式使用 Jieba 0.42.1 统计：
+只要词数不超过 102M（以 Jieba 分词为准）即可。若选择自定义数据集，须在提交前自行核验词数总量。请按以下方式使用 Jieba 0.42.1 统计：
 
 ```python
 import jieba  # 版本 0.42.1
@@ -545,7 +571,7 @@ for text in your_texts:          # 遍历所有训练样本的文本
     total_tokens += len(list(jieba.cut(text)))
 
 print(f"Jieba 总词数：{total_tokens:,}")
-assert total_tokens <= 100_000_000, "数据集超出 100M Token 上限"
+assert total_tokens <= 102_000_000, "数据集超出 102M Token 上限"
 ```
 
 **规则说明：**
