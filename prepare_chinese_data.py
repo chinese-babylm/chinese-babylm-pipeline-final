@@ -3,8 +3,6 @@ Download and convert Chinese evaluation datasets to JSONL format.
 
 Zero-shot (NLU Track):
   - ZhoBLiMP (chinese-babylm-org/zhoblimp): Chinese minimal pairs
-  - XCOMPS-ZH (chinese-babylm-org/xcomps-zh): Chinese conceptual property
-    minimal pairs
 
 Zero-shot (Hanzi Track):
   - hanzi-structure (chinese-babylm-org/hanzi-structure): character structure minimal pairs
@@ -18,8 +16,6 @@ Fine-tuning (CLUE):
   - OCNLI: natural language inference
   - TNEWS: news topic classification
   - CLUEWSC2020: pronoun disambiguation
-    - C3: multiple-choice reading comprehension
-    - diagnostic_nli: OCNLI-trained NLI evaluated on ChineseNLIProbing diagnostics
 
 Usage:
     python prepare_chinese_data.py [--output_dir evaluation_data]
@@ -31,8 +27,6 @@ import argparse
 import json
 import pathlib
 import tarfile
-import unicodedata
-import urllib.request
 
 from datasets import load_dataset
 from huggingface_hub import hf_hub_download, list_repo_files
@@ -85,60 +79,6 @@ def prepare_zhoblimp(output_dir: pathlib.Path) -> None:
 
 
 # ──────────────────────────────────────────────
-# XCOMPS-ZH  (NLU Track)
-# ──────────────────────────────────────────────
-
-def _suffix_after_prefix(sentence: str, prefix: str, fallback: str) -> str:
-    """Return the sentence suffix after *prefix*, preserving punctuation."""
-    if sentence.startswith(prefix):
-        suffix = sentence[len(prefix):]
-        if suffix:
-            return suffix
-    return fallback
-
-
-def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
-    """Download XCOMPS-ZH from HuggingFace and write as JSONL."""
-    print("=== XCOMPS-ZH ===")
-    full_dir = output_dir / "full_eval" / "xcomps_zh"
-    fast_dir = output_dir / "fast_eval" / "xcomps_zh"
-
-    repo_id = "chinese-babylm-org/xcomps-zh"
-    print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
-
-    rows = []
-    for item in ds:
-        acceptable_sent = item["acceptable_sent"]
-        unacceptable_sent = item["unacceptable_sent"]
-        acceptable_concept = item["acceptable_concept"]
-        unacceptable_concept = item["unacceptable_concept"]
-        prop = item["property"]
-        rows.append({
-            "sentence_good": acceptable_sent,
-            "sentence_bad": unacceptable_sent,
-            "completion_good": _suffix_after_prefix(
-                acceptable_sent, acceptable_concept, prop,
-            ),
-            "completion_bad": _suffix_after_prefix(
-                unacceptable_sent, unacceptable_concept, prop,
-            ),
-            "prefix_good": acceptable_concept,
-            "prefix_bad": unacceptable_concept,
-            "acceptable_concept": acceptable_concept,
-            "unacceptable_concept": unacceptable_concept,
-            "property": prop,
-            "negative_sample_type": item.get("negative_sample_type", "xcomps_zh"),
-            "similarity": item.get("similarity"),
-            "UID": item.get("negative_sample_type", "xcomps_zh"),
-            "phenomenon": "xcomps_zh",
-        })
-
-    write_jsonl(rows, full_dir / "xcomps_zh.jsonl")
-    write_jsonl(rows[:100], fast_dir / "xcomps_zh.jsonl")
-
-
-# ──────────────────────────────────────────────
 # Hanzi Track
 # ──────────────────────────────────────────────
 
@@ -150,15 +90,17 @@ def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
 
     repo_id = "chinese-babylm-org/hanzi-structure"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    path = hf_hub_download(repo_id=repo_id, filename="hanzi_structure_open.jsonl", repo_type="dataset")
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
 
     rows = []
-    for item in ds:
+    for item in raw:
         rows.append({
-            "sentence_good": item["sent_good"],
-            "sentence_bad": item["sent_bad"],
-            "UID": item["condition"],
-            "phenomenon": item["Structure"],
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["task"],
+            "phenomenon": item["meta_structure"],
         })
 
     write_jsonl(rows, full_dir / "hanzi_structure.jsonl")
@@ -173,10 +115,12 @@ def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
 
     repo_id = "chinese-babylm-org/hanzi-pinyin"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    path = hf_hub_download(repo_id=repo_id, filename="hanzi_pinyin_open_2000.jsonl", repo_type="dataset")
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
 
     rows = []
-    for item in ds:
+    for item in raw:
         rows.append({
             "sentence_good": item["sentence_good"],
             "sentence_bad": item["sentence_bad"],
@@ -259,70 +203,6 @@ def prepare_ocnli(output_dir: pathlib.Path) -> None:
         write_jsonl(rows, clue_dir / f"{out_name}.jsonl")
 
 
-NLI_LABEL_MAP = {
-    "neutral": 0,
-    "entailment": 1,
-    "contradiction": 2,
-}
-
-DIAGNOSTIC_NLI_URL = (
-    "https://raw.githubusercontent.com/huhailinguist/ChineseNLIProbing/"
-    "main/data/diagnostics-new-with-categories.json"
-)
-
-
-def _load_remote_json_records(url: str) -> list[dict]:
-    with urllib.request.urlopen(url) as response:
-        payload = response.read().decode("utf-8")
-
-    stripped = payload.lstrip()
-    if stripped.startswith("["):
-        data = json.loads(payload)
-        return data if isinstance(data, list) else [data]
-
-    records = []
-    for line in payload.splitlines():
-        line = line.strip()
-        if line:
-            records.append(json.loads(line))
-    return records
-
-
-def _normalize_nli_label(label: str | int) -> int:
-    if isinstance(label, int):
-        return label
-    return NLI_LABEL_MAP[label.strip().lower()]
-
-
-def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
-    """Diagnostic NLI: train on OCNLI train, evaluate on ChineseNLIProbing."""
-    print("=== Diagnostic NLI ===")
-    clue_dir = output_dir / "full_eval" / "clue"
-
-    train_rows = []
-    for item in load_dataset("clue", "ocnli", split="train"):
-        if item["label"] == -1:
-            continue
-        train_rows.append({
-            "sentence1": item["sentence1"],
-            "sentence2": item["sentence2"],
-            "label": item["label"],
-        })
-    write_jsonl(train_rows, clue_dir / "diagnostic_nli.train.jsonl")
-
-    valid_rows = []
-    for item in _load_remote_json_records(DIAGNOSTIC_NLI_URL):
-        valid_rows.append({
-            "sentence1": item["sentence1"],
-            "sentence2": item["sentence2"],
-            "label": _normalize_nli_label(item["label"]),
-            "phenomenon": item.get("phenomenon"),
-            "source": item.get("source"),
-            "seed_word": item.get("seed_word"),
-        })
-    write_jsonl(valid_rows, clue_dir / "diagnostic_nli.valid.jsonl")
-
-
 def prepare_tnews(output_dir: pathlib.Path) -> None:
     """TNEWS: news topic classification, 15 labels."""
     print("=== TNEWS ===")
@@ -363,65 +243,12 @@ def prepare_cluewsc2020(output_dir: pathlib.Path) -> None:
         write_jsonl(rows, clue_dir / f"{out_name}.jsonl")
 
 
-def _normalize_c3_label(item: dict) -> int:
-    label = item.get("label", item.get("answer"))
-    if isinstance(label, int):
-        return label
-    if isinstance(label, str):
-        label = label.strip()
-        choices = item.get("choice", [])
-        if label in choices:
-            return choices.index(label)
-        if label.isdigit():
-            try:
-                return int(label)
-            except ValueError:
-                if len(label) == 1:
-                    numeric_value = unicodedata.numeric(label, None)
-                    if numeric_value is not None and numeric_value.is_integer():
-                        return int(numeric_value) - 1
-        if len(label) == 1 and label.upper() in "ABCD":
-            return ord(label.upper()) - ord("A")
-    raise ValueError(f"Unsupported C3 label format: {label!r}")
-
-
-def prepare_c3(output_dir: pathlib.Path) -> None:
-    """C3: 4-way multiple-choice reading comprehension.
-    Flattens each example into a single prompt plus a 0-indexed label.
-    """
-    print("=== C3 ===")
-    clue_dir = output_dir / "full_eval" / "clue"
-
-    for split_name, out_name in [("train", "c3.train"), ("validation", "c3.valid")]:
-        ds = load_dataset("clue", "c3", split=split_name)
-        rows = []
-        for item in ds:
-            context = item.get("context", "")
-            if isinstance(context, list):
-                context = "\n".join(part.strip() for part in context if part and part.strip())
-
-            choices = item.get("choice", [])
-            choice_lines = []
-            for index, choice in enumerate(choices):
-                option_name = chr(ord("A") + index)
-                choice_lines.append(f"{option_name}. {choice}")
-
-            rows.append({
-                "context": context,
-                "question": item["question"],
-                "choice_text": " ".join(choice_lines),
-                "label": _normalize_c3_label(item),
-            })
-        write_jsonl(rows, clue_dir / f"{out_name}.jsonl")
-
-
 def main():
     parser = argparse.ArgumentParser(description="Prepare Chinese evaluation data")
     parser.add_argument("--output_dir", type=pathlib.Path, default=pathlib.Path("evaluation_data"))
     args = parser.parse_args()
 
     prepare_zhoblimp(args.output_dir)
-    prepare_xcomps_zh(args.output_dir)
     prepare_hanzi_structure(args.output_dir)
     prepare_hanzi_pinyin(args.output_dir)
     prepare_cogbench(args.output_dir)
@@ -429,8 +256,6 @@ def main():
     prepare_ocnli(args.output_dir)
     prepare_tnews(args.output_dir)
     prepare_cluewsc2020(args.output_dir)
-    prepare_c3(args.output_dir)
-    prepare_diagnostic_nli(args.output_dir)
 
     print("\nDone! All Chinese evaluation data has been prepared.")
 

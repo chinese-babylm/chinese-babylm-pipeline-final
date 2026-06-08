@@ -76,16 +76,12 @@ class Trainer():
 
     def _init_model(self: Trainer) -> None:
         self.model = ModelForSequenceClassification(self.args)
-        if self.args.ema_decay > 0.0:
-            self.ema_model: nn.Module | None = copy.deepcopy(self.model)
-            for param in self.ema_model.parameters():
-                param.requires_grad = False
-        else:
-            self.ema_model = None
+        self.ema_model: nn.Module = copy.deepcopy(self.model)
+        for param in self.ema_model.parameters():
+            param.requires_grad = False
 
         self.model.to(self.device)
-        if self.ema_model is not None:
-            self.ema_model.to(self.device)
+        self.ema_model.to(self.device)
         try:
             self.tokenizer: PreTrainedTokenizerBase = AutoProcessor.from_pretrained(self.args.model_name_or_path, trust_remote_code=True, padding_side=self.args.padding_side)
         except (ValueError, OSError):
