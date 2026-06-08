@@ -104,7 +104,12 @@ def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
 
     repo_id = "chinese-babylm-org/xcomps-zh"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    parquet_path = hf_hub_download(
+        repo_id=repo_id,
+        filename="data/train-00000-of-00001.parquet",
+        repo_type="dataset",
+    )
+    ds = load_dataset("parquet", data_files={"train": parquet_path}, split="train")
 
     rows = []
     for item in ds:
