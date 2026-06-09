@@ -18,7 +18,9 @@ import sys
 # ─────────────────────────────────────────────────────────────────────────────
 
 ALL_TASKS = [
-    "zhoblimp", "xcomps_zh", "hanzi_structure", "hanzi_pinyin",
+    "zhoblimp", "xcomps_zh",
+    "hanzi_structure", "hanzi_pinyin",
+    "hanzi_structure_hidden", "hanzi_pinyin_hidden",
     "word_fmri", "fmri",
     "afqmc", "ocnli", "tnews", "cluewsc2020", "c3", "diagnostic_nli"
 ]
@@ -28,6 +30,8 @@ TASK_CATEGORY = {
     "xcomps_zh":       "zero_shot",
     "hanzi_structure": "zero_shot",
     "hanzi_pinyin":    "zero_shot",
+    "hanzi_structure_hidden": "zero_shot",
+    "hanzi_pinyin_hidden":    "zero_shot",
     "word_fmri":       "cogbench",
     "fmri":            "cogbench",
     "afqmc":           "finetune",
@@ -45,6 +49,8 @@ TASK_TO_PREPARE_NAME = {
     "xcomps_zh":       "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":    "hanzi_pinyin",
+    "hanzi_structure_hidden": "hanzi_structure_hidden",
+    "hanzi_pinyin_hidden":    "hanzi_pinyin_hidden",
     "word_fmri":       "cogbench",
     "fmri":            "cogbench",
     "afqmc":           "afqmc",
@@ -74,6 +80,15 @@ ZERO_SHOT_DATA_DIRS = {
     "xcomps_zh":      "xcomps_zh",
     "hanzi_structure": "hanzi_structure",
     "hanzi_pinyin":   "hanzi_pinyin",
+    "hanzi_structure_hidden": "hanzi_structure_hidden",
+    "hanzi_pinyin_hidden":   "hanzi_pinyin_hidden",
+}
+
+HANZI_TASKS = {
+    "hanzi_structure",
+    "hanzi_pinyin",
+    "hanzi_structure_hidden",
+    "hanzi_pinyin_hidden",
 }
 
 
@@ -143,6 +158,8 @@ def cmd_download(args):
         prepare_xcomps_zh,
         prepare_hanzi_structure,
         prepare_hanzi_pinyin,
+        prepare_hanzi_structure_hidden,
+        prepare_hanzi_pinyin_hidden,
         prepare_cogbench,
         prepare_afqmc,
         prepare_ocnli,
@@ -160,6 +177,8 @@ def cmd_download(args):
         "xcomps_zh":       prepare_xcomps_zh,
         "hanzi_structure": prepare_hanzi_structure,
         "hanzi_pinyin":    prepare_hanzi_pinyin,
+        "hanzi_structure_hidden": prepare_hanzi_structure_hidden,
+        "hanzi_pinyin_hidden":    prepare_hanzi_pinyin_hidden,
         "cogbench":        prepare_cogbench,
         "afqmc":           prepare_afqmc,
         "ocnli":           prepare_ocnli,
@@ -189,6 +208,8 @@ def cmd_download(args):
             ("xcomps_zh",       prepare_xcomps_zh),
             ("hanzi_structure", prepare_hanzi_structure),
             ("hanzi_pinyin",    prepare_hanzi_pinyin),
+            ("hanzi_structure_hidden", prepare_hanzi_structure_hidden),
+            ("hanzi_pinyin_hidden",    prepare_hanzi_pinyin_hidden),
             ("cogbench",        prepare_cogbench),
             ("afqmc",           prepare_afqmc),
             ("ocnli",           prepare_ocnli),
@@ -231,7 +252,7 @@ def _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir, save_
         "--output_dir", results_dir,
         "--save_predictions",
     ]
-    if save_item_with_unk and task in ("hanzi_structure", "hanzi_pinyin"):
+    if save_item_with_unk and task in HANZI_TASKS:
         cmd.append("--save_item_with_unk")
     return cmd
 

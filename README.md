@@ -45,7 +45,7 @@ models:
     backend: causal
 
 tasks:
-  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
+  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin, hanzi_structure_hidden, hanzi_pinyin_hidden]
   cogbench:     [word_fmri, fmri]
   finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3, diagnostic_nli]
 ```
@@ -60,7 +60,7 @@ Results are written to `results/` and a summary table is printed at the end:
 
 ```
 =====================================================================
- Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  word_fmri ...
+ Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  hanzi_structure_hidden  hanzi_pinyin_hidden  word_fmri ...
 =====================================================================
  Qwen3-0.6B        71.67             59.85          49.80       0.5495  ...
 =====================================================================
@@ -140,8 +140,10 @@ Logit-based scoring of minimal pairs targeting Chinese character knowledge.
 
 | Task | Dataset | Phenomenon |
 |---|---|---|
-| `hanzi_structure` | `chinese-babylm-org/hanzi-structure` | Character structure (component relations) |
-| `hanzi_pinyin` | `chinese-babylm-org/hanzi-pinyin` | Character phonology (pinyin similarity) |
+| `hanzi_structure` | `chinese-babylm-org/hanzi-structure` | Open character structure |
+| `hanzi_pinyin` | `chinese-babylm-org/hanzi-pinyin` | Open character phonology |
+| `hanzi_structure_hidden` | `chinese-babylm-org/hanzi-final` | Hidden character structure |
+| `hanzi_pinyin_hidden` | `chinese-babylm-org/hanzi-final` | Hidden character phonology |
 
 ```bash
 bash eval_zero_shot.sh <model_path> <backend>
@@ -242,8 +244,10 @@ bash collate_preds.sh <model_name> <backend> <track>
 | NLU — Zero-shot | ZhoBLiMP | Minimal pairs (syntax, semantics, etc.) | `chinese-babylm-org/zhoblimp` |
 | NLU — Zero-shot | XCOMPS-ZH | Concept-property compatibility minimal pairs | `chinese-babylm-org/xcomps-zh` |
 | NLU — Fine-tuning | CLUE / hidden diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`, `chinese-babylm-org/NLI-hidden` |
-| Hanzi | hanzi-structure | Character component structure | `chinese-babylm-org/hanzi-final` |
-| Hanzi | hanzi-pinyin | Character phonology | `chinese-babylm-org/hanzi-final` |
+| Hanzi | hanzi-structure | Open character component structure | `chinese-babylm-org/hanzi-structure` |
+| Hanzi | hanzi-pinyin | Open character phonology | `chinese-babylm-org/hanzi-pinyin` |
+| Hanzi | hanzi-structure-hidden | Hidden character component structure | `chinese-babylm-org/hanzi-final` |
+| Hanzi | hanzi-pinyin-hidden | Hidden character phonology | `chinese-babylm-org/hanzi-final` |
 | Cog | CogBench | fMRI brain recordings | `zhiheng-qian/cogbench` |
 
 ## Token Count
@@ -337,7 +341,7 @@ models:
     backend: causal
 
 tasks:
-  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin]
+  zero_shot:    [zhoblimp, xcomps_zh, hanzi_structure, hanzi_pinyin, hanzi_structure_hidden, hanzi_pinyin_hidden]
   cogbench:     [word_fmri, fmri]
   finetune:     [afqmc, ocnli, tnews, cluewsc2020, c3, diagnostic_nli]
 ```
@@ -352,7 +356,7 @@ python pipeline.py eval --config config.yaml
 
 ```
 =====================================================================
- Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  word_fmri ...
+ Model          zhoblimp  xcomps_zh  hanzi_structure  hanzi_pinyin  hanzi_structure_hidden  hanzi_pinyin_hidden  word_fmri ...
 =====================================================================
  Qwen3-0.6B        67.3             72.1          58.4       0.31  ...
 =====================================================================
@@ -432,8 +436,10 @@ bash eval_finetuning.sh <model_path> <causal|mlm|mntp|enc_dec_mask|enc_dec_prefi
 
 | 任务 | 数据集 | 测试内容 |
 |---|---|---|
-| `hanzi_structure` | `chinese-babylm-org/hanzi-structure` | 汉字结构（部件关系） |
-| `hanzi_pinyin` | `chinese-babylm-org/hanzi-pinyin` | 汉字语音（拼音相似性） |
+| `hanzi_structure` | `chinese-babylm-org/hanzi-structure` | 公开汉字结构 |
+| `hanzi_pinyin` | `chinese-babylm-org/hanzi-pinyin` | 公开汉字语音 |
+| `hanzi_structure_hidden` | `chinese-babylm-org/hanzi-final` | 隐藏汉字结构 |
+| `hanzi_pinyin_hidden` | `chinese-babylm-org/hanzi-final` | 隐藏汉字语音 |
 
 ```bash
 bash eval_zero_shot.sh <model_path> <backend>
@@ -534,8 +540,10 @@ bash collate_preds.sh <model_name> <backend> <track>
 | NLU — 零样本 | ZhoBLiMP | 最小对（句法、语义等） | `chinese-babylm-org/zhoblimp` |
 | NLU — 零样本 | XCOMPS-ZH | 概念-属性兼容性最小对 | `chinese-babylm-org/xcomps-zh` |
 | NLU — 微调 | CLUE / hidden diagnostics | AFQMC, OCNLI, TNEWS, CLUEWSC2020, C3, diagnostic_nli | `clue`、`chinese-babylm-org/NLI-hidden` |
-| 汉字 | hanzi-structure | 汉字部件结构 | `chinese-babylm-org/hanzi-final` |
-| 汉字 | hanzi-pinyin | 汉字语音 | `chinese-babylm-org/hanzi-final` |
+| 汉字 | hanzi-structure | 公开汉字部件结构 | `chinese-babylm-org/hanzi-structure` |
+| 汉字 | hanzi-pinyin | 公开汉字语音 | `chinese-babylm-org/hanzi-pinyin` |
+| 汉字 | hanzi-structure-hidden | 隐藏汉字部件结构 | `chinese-babylm-org/hanzi-final` |
+| 汉字 | hanzi-pinyin-hidden | 隐藏汉字语音 | `chinese-babylm-org/hanzi-final` |
 | Cog | CogBench | fMRI 神经记录 | `zhiheng-qian/cogbench` |
 
 ## Token 计数

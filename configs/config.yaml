@@ -20,6 +20,8 @@ tasks:
     - xcomps_zh
     - hanzi_structure
     - hanzi_pinyin
+    - hanzi_structure_hidden
+    - hanzi_pinyin_hidden
 
   # Cog Track — fMRI brain encoding
   cogbench:

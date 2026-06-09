@@ -13,6 +13,12 @@ from tqdm import tqdm
 import argparse
 
 DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
+HANZI_TASKS = {
+    "hanzi_structure",
+    "hanzi_pinyin",
+    "hanzi_structure_hidden",
+    "hanzi_pinyin_hidden",
+}
 
 
 def compute_results(args: argparse.ArgumentParser, model: torch.nn.Module, dataloader: DataLoader, temperatures: list[float]):
@@ -57,7 +63,7 @@ def rank_and_evaluate(args, subset_to_stats, all_log_probs, raw_sentences, label
     """This function takes as input model log-probabilities for each candidate sentence/completion
     and ground-truth labels, determines the model predictions and updates the result and prediction dictionaries.
     """
-    if unk_items is not None and args.task in ("hanzi_structure", "hanzi_pinyin"):
+    if unk_items is not None and args.task in HANZI_TASKS:
         for raw_sentence_dict, metadata, uid in zip(raw_sentences, metadatas, uids):
             if raw_sentence_dict.get("has_unk", False):
                 item = {"sentences": raw_sentence_dict["sentences"], "UID": uid, **metadata}
@@ -71,7 +77,7 @@ def rank_and_evaluate(args, subset_to_stats, all_log_probs, raw_sentences, label
 
         for raw_sentence_dict, chosen_sentence, label, metadata, uid in zip(raw_sentences, chosen_sentences, labels, metadatas, uids):
             is_correct = chosen_sentence == label
-            if raw_sentence_dict.get("has_unk", False) and args.task in ("hanzi_structure", "hanzi_pinyin"):
+            if raw_sentence_dict.get("has_unk", False) and args.task in HANZI_TASKS:
                 is_correct = False
             for key, value in metadata.items():
                 temp_dict[key]["total"][value] += 1

@@ -7,8 +7,12 @@ Zero-shot (NLU Track):
     minimal pairs
 
 Zero-shot (Hanzi Track):
-  - hanzi-final (chinese-babylm-org/hanzi-final): character structure
-    and phonology minimal pairs
+  - hanzi-structure (chinese-babylm-org/hanzi-structure): open
+    character structure minimal pairs
+  - hanzi-pinyin (chinese-babylm-org/hanzi-pinyin): open character
+    phonology minimal pairs
+  - hanzi-final (chinese-babylm-org/hanzi-final): hidden character
+    structure and phonology minimal pairs
 
 Cog Track:
   - CogBench fMRI (zhiheng-qian/cogbench): fMRI brain data for ridge regression
@@ -146,10 +150,68 @@ def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
 # ──────────────────────────────────────────────
 
 def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
-    """Download final hanzi-structure data from HuggingFace and write as JSONL."""
+    """Download open hanzi-structure data from HuggingFace and write as JSONL."""
     print("=== Hanzi Structure ===")
     full_dir = output_dir / "full_eval" / "hanzi_structure"
     fast_dir = output_dir / "fast_eval" / "hanzi_structure"
+
+    repo_id = "chinese-babylm-org/hanzi-structure"
+    print(f"  Loading from {repo_id} ...")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_structure_open.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
+
+    rows = []
+    for item in raw:
+        rows.append({
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["task"],
+            "phenomenon": item["meta_structure"],
+        })
+
+    write_jsonl(rows, full_dir / "hanzi_structure.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_structure.jsonl")
+
+
+def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
+    """Download open hanzi-pinyin data from HuggingFace and write as JSONL."""
+    print("=== Hanzi Pinyin ===")
+    full_dir = output_dir / "full_eval" / "hanzi_pinyin"
+    fast_dir = output_dir / "fast_eval" / "hanzi_pinyin"
+
+    repo_id = "chinese-babylm-org/hanzi-pinyin"
+    print(f"  Loading from {repo_id} ...")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_pinyin_open_2000.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
+
+    rows = []
+    for item in raw:
+        rows.append({
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["condition"],
+            "phenomenon": item["condition"],
+        })
+
+    write_jsonl(rows, full_dir / "hanzi_pinyin.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_pinyin.jsonl")
+
+
+def prepare_hanzi_structure_hidden(output_dir: pathlib.Path) -> None:
+    """Download hidden hanzi-structure data from HuggingFace and write as JSONL."""
+    print("=== Hanzi Structure Hidden ===")
+    full_dir = output_dir / "full_eval" / "hanzi_structure_hidden"
+    fast_dir = output_dir / "fast_eval" / "hanzi_structure_hidden"
 
     repo_id = "chinese-babylm-org/hanzi-final"
     print(f"  Loading from {repo_id} ...")
@@ -170,15 +232,15 @@ def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
             "phenomenon": item["meta_structure"],
         })
 
-    write_jsonl(rows, full_dir / "hanzi_structure.jsonl")
-    write_jsonl(rows[:100], fast_dir / "hanzi_structure.jsonl")
+    write_jsonl(rows, full_dir / "hanzi_structure_hidden.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_structure_hidden.jsonl")
 
 
-def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
-    """Download final hanzi-pinyin data from HuggingFace and write as JSONL."""
-    print("=== Hanzi Pinyin ===")
-    full_dir = output_dir / "full_eval" / "hanzi_pinyin"
-    fast_dir = output_dir / "fast_eval" / "hanzi_pinyin"
+def prepare_hanzi_pinyin_hidden(output_dir: pathlib.Path) -> None:
+    """Download hidden hanzi-pinyin data from HuggingFace and write as JSONL."""
+    print("=== Hanzi Pinyin Hidden ===")
+    full_dir = output_dir / "full_eval" / "hanzi_pinyin_hidden"
+    fast_dir = output_dir / "fast_eval" / "hanzi_pinyin_hidden"
 
     repo_id = "chinese-babylm-org/hanzi-final"
     print(f"  Loading from {repo_id} ...")
@@ -199,8 +261,8 @@ def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
             "phenomenon": item["condition"],
         })
 
-    write_jsonl(rows, full_dir / "hanzi_pinyin.jsonl")
-    write_jsonl(rows[:100], fast_dir / "hanzi_pinyin.jsonl")
+    write_jsonl(rows, full_dir / "hanzi_pinyin_hidden.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_pinyin_hidden.jsonl")
 
 
 # ──────────────────────────────────────────────
@@ -468,6 +530,8 @@ def main():
     prepare_xcomps_zh(args.output_dir)
     prepare_hanzi_structure(args.output_dir)
     prepare_hanzi_pinyin(args.output_dir)
+    prepare_hanzi_structure_hidden(args.output_dir)
+    prepare_hanzi_pinyin_hidden(args.output_dir)
     prepare_cogbench(args.output_dir)
     prepare_afqmc(args.output_dir)
     prepare_ocnli(args.output_dir)
