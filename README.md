@@ -5,16 +5,68 @@
 
 This repository contains the evaluation pipeline for the **2026 Chinese BabyLM Challenge**, adapted from the original BabyLM 2025 English evaluation pipeline. The challenge consists of three tracks:
 
-| Track | Status | Description |
+| Track | N tasks | Description |
 |---|---|---|
-| **NLU Track** | Available | Minimal pairs (ZhoBLiMP, XCOMPS-ZH) + fine-tuning (CLUE) |
-| **Hanzi Track** | Available | Character structure and phonology minimal pairs |
-| **Cog Track** | Available | Brain-aligned evaluation with fMRI data |
+| **NLU Track** | 8 | Minimal pairs (open: ZhoBLiMP; hidden: XCOMPS-ZH) + fine-tuning CLUE tasks (open: afqmc, ocnli, tnews, cluewsc2020; hidden: c3, diagnostic_nli) |
+| **Hanzi Track** | 4 | hanzi_structure_open, hanzi_structure_hidden, hanzi_pinyin_open, hanzi_pinyin_hidden  |
+| **Cog Track** | 2 | Brain-aligned evaluation with fMRI data: word fMRI and discourse fMRI |
+
+
+## Final evaluation
+
+1. step 1: download data
+
+`python pipeline.py download`
+
+This will download all tasks to `evaluation_data/full_eval/`. You can also specify task(s) to download: `python pipeline.py download --tasks zhoblimp`. 
+Downloading `word_fmri` and `fmri` will take a long time, as the `cogbench-full` is 19.3GB in total.
+
+2. step 2: run pipeline
+
+Update `configs/myconfig.yaml` to include the hidden tasks. For instance:
+
+```
+# Tasks to run. Comment out any group or individual task to skip it.
+tasks:
+  # NLU Track — zero-shot minimal pairs
+  zero_shot:
+    - zhoblimp
+    - hanzi_structure
+    - hanzi_pinyin
+    - hanzi_structure_hidden
+    - hanzi_pinyin_hidden
+    - xcomps_zh
+
+  # Cog Track — fMRI brain encoding
+  cogbench:
+    - word_fmri
+    - fmri
+
+  # Fine-tuning Track — CLUE tasks
+  finetune:
+    - afqmc
+    - ocnli
+    - tnews
+    - cluewsc2020
+    - diagnostic_nli
+    - c3
+```
+
+Also update other settings in `myconfig.yaml` as fit. 
+
+Then do `python pipeline.py eval --config configs/myconfig.yaml`
+
+3. step 3: upload results to leaderboard
+
+TODO
 
 ## Changelog
 
+**[2026/06/12]**
+1. Release for final evaluation
+
 **[2026/06/06]**
-See the final-evaluation, Hanzi, and pipeline update announcements: [announcements0606.md](announcements0606.md).
+1. See the announcements on final-evaluation, Hanzi, and pipeline update: [announcements0606.md](announcements0606.md).
 
 **[2026/04/19]**
 1. Updated the ZhoBLiMP dataset (`chinese-babylm-org/zhoblimp`). Please use the latest version for all evaluations.
