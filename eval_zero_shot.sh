@@ -29,3 +29,5 @@ python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL
 # Chinese zero-shot tasks (Hanzi Track)
 python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task hanzi_structure --data_path "${EVAL_DIR}/hanzi_structure" --save_predictions
 python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task hanzi_pinyin --data_path "${EVAL_DIR}/hanzi_pinyin" --save_predictions
+python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task hanzi_structure_hidden --data_path "${EVAL_DIR}/hanzi_structure_hidden" --save_predictions
+python -m evaluation_pipeline.sentence_zero_shot.run --model_path_or_name $MODEL_PATH --backend $BACKEND --task hanzi_pinyin_hidden --data_path "${EVAL_DIR}/hanzi_pinyin_hidden" --save_predictions

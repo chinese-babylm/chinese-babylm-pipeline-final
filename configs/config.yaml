@@ -20,6 +20,8 @@ tasks:
     - xcomps_zh
     - hanzi_structure
     - hanzi_pinyin
+    - hanzi_structure_hidden
+    - hanzi_pinyin_hidden
 
   # Cog Track — fMRI brain encoding
   cogbench:
@@ -32,15 +34,47 @@ tasks:
     - ocnli
     - tnews
     - cluewsc2020
+    - c3
+    - diagnostic_nli
 
 # Directories
 eval_dir: evaluation_data   # where prepare_chinese_data.py puts data
 results_dir: results        # where eval results are written
 
+# Save Hanzi items containing UNK tokens for debugging
+save_item_with_unk: true
+
 # Fine-tuning hyperparameters
+# Global defaults are applied first; per-task overrides are merged on top.
 finetune_hparams:
   lr: 3.0e-5
   batch_size: 32
   max_epochs: 10
-  wsc_epochs: 30     # extra epochs for cluewsc2020
+  sequence_length: 128
   seed: 42
+
+  task_overrides:
+    afqmc:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 10
+    ocnli:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 10
+    tnews:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 10
+    cluewsc2020:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 30
+    c3:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 10
+    diagnostic_nli:
+      lr: 3.0e-5
+      batch_size: 32
+      max_epochs: 10

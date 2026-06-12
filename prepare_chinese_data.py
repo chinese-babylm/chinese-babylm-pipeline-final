@@ -7,8 +7,12 @@ Zero-shot (NLU Track):
     minimal pairs
 
 Zero-shot (Hanzi Track):
-  - hanzi-structure (chinese-babylm-org/hanzi-structure): character structure minimal pairs
-  - hanzi-pinyin (chinese-babylm-org/hanzi-pinyin): character phonology minimal pairs
+  - hanzi-structure (chinese-babylm-org/hanzi-structure): open
+    character structure minimal pairs
+  - hanzi-pinyin (chinese-babylm-org/hanzi-pinyin): open character
+    phonology minimal pairs
+  - hanzi-final (chinese-babylm-org/hanzi-final): hidden character
+    structure and phonology minimal pairs
 
 Cog Track:
   - CogBench fMRI (zhiheng-qian/cogbench): fMRI brain data for ridge regression
@@ -19,7 +23,7 @@ Fine-tuning (CLUE):
   - TNEWS: news topic classification
   - CLUEWSC2020: pronoun disambiguation
     - C3: multiple-choice reading comprehension
-    - diagnostic_nli: OCNLI-trained NLI evaluated on ChineseNLIProbing diagnostics
+    - diagnostic_nli: OCNLI-trained NLI evaluated on hidden NLI diagnostics
 
 Usage:
     python prepare_chinese_data.py [--output_dir evaluation_data]
@@ -30,12 +34,10 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
-import tarfile
 import unicodedata
-import urllib.request
 
 from datasets import load_dataset
-from huggingface_hub import hf_hub_download, list_repo_files
+from huggingface_hub import hf_hub_download, list_repo_files, snapshot_download
 
 
 def write_jsonl(data: list[dict], path: pathlib.Path) -> None:
@@ -105,7 +107,12 @@ def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
 
     repo_id = "chinese-babylm-org/xcomps-zh"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    parquet_path = hf_hub_download(
+        repo_id=repo_id,
+        filename="data/train-00000-of-00001.parquet",
+        repo_type="dataset",
+    )
+    ds = load_dataset("parquet", data_files={"train": parquet_path}, split="train")
 
     rows = []
     for item in ds:
@@ -143,22 +150,28 @@ def prepare_xcomps_zh(output_dir: pathlib.Path) -> None:
 # ──────────────────────────────────────────────
 
 def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
-    """Download hanzi-structure from HuggingFace and write as JSONL."""
+    """Download open hanzi-structure data from HuggingFace and write as JSONL."""
     print("=== Hanzi Structure ===")
     full_dir = output_dir / "full_eval" / "hanzi_structure"
     fast_dir = output_dir / "fast_eval" / "hanzi_structure"
 
     repo_id = "chinese-babylm-org/hanzi-structure"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_structure_open.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
 
     rows = []
-    for item in ds:
+    for item in raw:
         rows.append({
-            "sentence_good": item["sent_good"],
-            "sentence_bad": item["sent_bad"],
-            "UID": item["condition"],
-            "phenomenon": item["Structure"],
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["task"],
+            "phenomenon": item["meta_structure"],
         })
 
     write_jsonl(rows, full_dir / "hanzi_structure.jsonl")
@@ -166,17 +179,23 @@ def prepare_hanzi_structure(output_dir: pathlib.Path) -> None:
 
 
 def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
-    """Download hanzi-pinyin from HuggingFace and write as JSONL."""
+    """Download open hanzi-pinyin data from HuggingFace and write as JSONL."""
     print("=== Hanzi Pinyin ===")
     full_dir = output_dir / "full_eval" / "hanzi_pinyin"
     fast_dir = output_dir / "fast_eval" / "hanzi_pinyin"
 
     repo_id = "chinese-babylm-org/hanzi-pinyin"
     print(f"  Loading from {repo_id} ...")
-    ds = load_dataset(repo_id, split="train")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_pinyin_open_2000.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
 
     rows = []
-    for item in ds:
+    for item in raw:
         rows.append({
             "sentence_good": item["sentence_good"],
             "sentence_bad": item["sentence_bad"],
@@ -188,32 +207,121 @@ def prepare_hanzi_pinyin(output_dir: pathlib.Path) -> None:
     write_jsonl(rows[:100], fast_dir / "hanzi_pinyin.jsonl")
 
 
+def prepare_hanzi_structure_hidden(output_dir: pathlib.Path) -> None:
+    """Download hidden hanzi-structure data from HuggingFace and write as JSONL."""
+    print("=== Hanzi Structure Hidden ===")
+    full_dir = output_dir / "full_eval" / "hanzi_structure_hidden"
+    fast_dir = output_dir / "fast_eval" / "hanzi_structure_hidden"
+
+    repo_id = "chinese-babylm-org/hanzi-final"
+    print(f"  Loading from {repo_id} ...")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_structure_hidden.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
+
+    rows = []
+    for item in raw:
+        rows.append({
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["task"],
+            "phenomenon": item["meta_structure"],
+        })
+
+    write_jsonl(rows, full_dir / "hanzi_structure_hidden.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_structure_hidden.jsonl")
+
+
+def prepare_hanzi_pinyin_hidden(output_dir: pathlib.Path) -> None:
+    """Download hidden hanzi-pinyin data from HuggingFace and write as JSONL."""
+    print("=== Hanzi Pinyin Hidden ===")
+    full_dir = output_dir / "full_eval" / "hanzi_pinyin_hidden"
+    fast_dir = output_dir / "fast_eval" / "hanzi_pinyin_hidden"
+
+    repo_id = "chinese-babylm-org/hanzi-final"
+    print(f"  Loading from {repo_id} ...")
+    path = hf_hub_download(
+        repo_id=repo_id,
+        filename="hanzi_pinyin_hidden_2000.jsonl",
+        repo_type="dataset",
+    )
+    with open(path, encoding="utf-8") as f:
+        raw = [json.loads(line) for line in f]
+
+    rows = []
+    for item in raw:
+        rows.append({
+            "sentence_good": item["sentence_good"],
+            "sentence_bad": item["sentence_bad"],
+            "UID": item["condition"],
+            "phenomenon": item["condition"],
+        })
+
+    write_jsonl(rows, full_dir / "hanzi_pinyin_hidden.jsonl")
+    write_jsonl(rows[:100], fast_dir / "hanzi_pinyin_hidden.jsonl")
+
+
 # ──────────────────────────────────────────────
 # CogBench  (Cog Track)
 # ──────────────────────────────────────────────
 
-COGBENCH_REPO = "zhiheng-qian/cogbench"
-COGBENCH_TAR = "cogbench-fmri-0415.tar.gz"
-COGBENCH_DIR = "cogbench-fmri-0415"
+COGBENCH_REPO = "chinese-babylm-org/cogbench-full"
+COGBENCH_DIR = "cogbench-fmri-final"
+COGBENCH_SPLITS = ("train", "dev", "test")
+
+
+def _cogbench_split_ready(split_dir: pathlib.Path) -> bool:
+    if not split_dir.is_dir():
+        return False
+    if not (split_dir / "word").is_dir():
+        return False
+    if not (split_dir / "word_fmri").is_dir():
+        return False
+    return (split_dir / "fmri").is_dir() or (split_dir / "fmri-selected").is_dir()
+
+
+def _normalize_cogbench_layout(dest_dir: pathlib.Path) -> None:
+    for split_name in COGBENCH_SPLITS:
+        split_dir = dest_dir / split_name
+        legacy_fmri_dir = split_dir / "fmri-selected"
+        fmri_dir = split_dir / "fmri"
+        if legacy_fmri_dir.is_dir() and not fmri_dir.exists():
+            legacy_fmri_dir.rename(fmri_dir)
+
+
+def _has_prepared_cogbench_layout(dest_dir: pathlib.Path) -> bool:
+    required_splits = ("train", "dev")
+    return all(_cogbench_split_ready(dest_dir / split_name) for split_name in required_splits)
 
 
 def prepare_cogbench(output_dir: pathlib.Path) -> None:
-    """Download and extract CogBench fMRI data from HuggingFace."""
+    """Download CogBench split data from HuggingFace and normalize its layout."""
     print("=== CogBench ===")
     dest_dir = output_dir / COGBENCH_DIR
 
-    if dest_dir.exists():
+    _normalize_cogbench_layout(dest_dir)
+    if _has_prepared_cogbench_layout(dest_dir):
         print(f"  {dest_dir} already exists, skipping download.")
         return
 
-    print(f"  Downloading {COGBENCH_TAR} from {COGBENCH_REPO} ...")
-    local_path = hf_hub_download(repo_id=COGBENCH_REPO, filename=COGBENCH_TAR, repo_type="dataset")
+    print(f"  Downloading split data from {COGBENCH_REPO} ...")
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    snapshot_download(
+        repo_id=COGBENCH_REPO,
+        repo_type="dataset",
+        local_dir=dest_dir,
+        allow_patterns=[f"{split_name}/**" for split_name in COGBENCH_SPLITS],
+    )
+    _normalize_cogbench_layout(dest_dir)
 
-    output_dir = output_dir / ".."
-    print(f"  Extracting to {output_dir} ...")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(local_path, "r") as tar:
-        tar.extractall(path=output_dir)
+    if not _has_prepared_cogbench_layout(dest_dir):
+        raise FileNotFoundError(
+            f"Downloaded CogBench data is missing required split directories under {dest_dir}"
+        )
 
     print(f"  Done: {dest_dir}")
 
@@ -265,15 +373,13 @@ NLI_LABEL_MAP = {
     "contradiction": 2,
 }
 
-DIAGNOSTIC_NLI_URL = (
-    "https://raw.githubusercontent.com/huhailinguist/ChineseNLIProbing/"
-    "main/data/diagnostics-new-with-categories.json"
-)
+DIAGNOSTIC_NLI_REPO = "chinese-babylm-org/NLI-hidden"
+DIAGNOSTIC_NLI_FILE = "diagnostics-new-with-categories.json"
 
 
-def _load_remote_json_records(url: str) -> list[dict]:
-    with urllib.request.urlopen(url) as response:
-        payload = response.read().decode("utf-8")
+def _load_hf_json_records(repo_id: str, filename: str) -> list[dict]:
+    path = hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset")
+    payload = pathlib.Path(path).read_text(encoding="utf-8")
 
     stripped = payload.lstrip()
     if stripped.startswith("["):
@@ -295,7 +401,7 @@ def _normalize_nli_label(label: str | int) -> int:
 
 
 def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
-    """Diagnostic NLI: train on OCNLI train, evaluate on ChineseNLIProbing."""
+    """Diagnostic NLI: train on OCNLI train, evaluate on hidden NLI diagnostics."""
     print("=== Diagnostic NLI ===")
     clue_dir = output_dir / "full_eval" / "clue"
 
@@ -311,7 +417,7 @@ def prepare_diagnostic_nli(output_dir: pathlib.Path) -> None:
     write_jsonl(train_rows, clue_dir / "diagnostic_nli.train.jsonl")
 
     valid_rows = []
-    for item in _load_remote_json_records(DIAGNOSTIC_NLI_URL):
+    for item in _load_hf_json_records(DIAGNOSTIC_NLI_REPO, DIAGNOSTIC_NLI_FILE):
         valid_rows.append({
             "sentence1": item["sentence1"],
             "sentence2": item["sentence2"],
@@ -424,6 +530,8 @@ def main():
     prepare_xcomps_zh(args.output_dir)
     prepare_hanzi_structure(args.output_dir)
     prepare_hanzi_pinyin(args.output_dir)
+    prepare_hanzi_structure_hidden(args.output_dir)
+    prepare_hanzi_pinyin_hidden(args.output_dir)
     prepare_cogbench(args.output_dir)
     prepare_afqmc(args.output_dir)
     prepare_ocnli(args.output_dir)

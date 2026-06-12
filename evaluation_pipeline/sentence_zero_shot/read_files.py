@@ -72,7 +72,7 @@ def decode(line: str, file_name: pathlib.Path, task: str, full_sentence_scores: 
         data_dict = decode_zhoblimp(raw_dict, file_name)
     elif task == "xcomps_zh":
         data_dict = decode_xcomps_zh(raw_dict, file_name)
-    elif task in ("hanzi_structure", "hanzi_pinyin"):
+    elif task in ("hanzi_structure", "hanzi_pinyin", "hanzi_structure_hidden", "hanzi_pinyin_hidden"):
         data_dict = decode_zhoblimp(raw_dict, file_name)
     elif task == "ewok":
         data_dict = decode_ewok(raw_dict, full_sentence_scores)
