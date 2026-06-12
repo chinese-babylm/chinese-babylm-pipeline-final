@@ -58,7 +58,7 @@ Then do `python pipeline.py eval --config configs/myconfig.yaml`
 
 3. step 3: upload results to leaderboard
 
-TODO
+Leaderboard: https://huggingface.co/spaces/chinese-babylm-org/chinesebabylm-2026-final-leaderboard 
 
 If submission is not shown on the leaderboard after successful submission, please try submitting again. 
 If still problematic, email us your results and the meta information of your model. 
