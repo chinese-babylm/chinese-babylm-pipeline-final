@@ -60,6 +60,9 @@ Then do `python pipeline.py eval --config configs/myconfig.yaml`
 
 TODO
 
+If submission is not shown on the leaderboard after successful submission, please try submitting again. 
+If still problematic, email us your results and the meta information of your model. 
+
 ## Changelog
 
 **[2026/06/12]**
