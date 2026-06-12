@@ -34,10 +34,11 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import tarfile
 import unicodedata
 
 from datasets import load_dataset
-from huggingface_hub import hf_hub_download, list_repo_files, snapshot_download
+from huggingface_hub import hf_hub_download, list_repo_files
 
 
 def write_jsonl(data: list[dict], path: pathlib.Path) -> None:
@@ -271,6 +272,8 @@ def prepare_hanzi_pinyin_hidden(output_dir: pathlib.Path) -> None:
 
 COGBENCH_REPO = "chinese-babylm-org/cogbench-full"
 COGBENCH_DIR = "cogbench-fmri-final"
+COGBENCH_ARCHIVE = "cogbench-fmri-full.tar.gz"
+COGBENCH_ARCHIVE_ROOT = "cogbench-fmri-full"
 COGBENCH_SPLITS = ("train", "dev", "test")
 
 
@@ -299,7 +302,7 @@ def _has_prepared_cogbench_layout(dest_dir: pathlib.Path) -> bool:
 
 
 def prepare_cogbench(output_dir: pathlib.Path) -> None:
-    """Download CogBench split data from HuggingFace and normalize its layout."""
+    """Download CogBench archive from HuggingFace and normalize its layout."""
     print("=== CogBench ===")
     dest_dir = output_dir / COGBENCH_DIR
 
@@ -308,14 +311,20 @@ def prepare_cogbench(output_dir: pathlib.Path) -> None:
         print(f"  {dest_dir} already exists, skipping download.")
         return
 
-    print(f"  Downloading split data from {COGBENCH_REPO} ...")
+    print(f"  Downloading archive {COGBENCH_ARCHIVE} from {COGBENCH_REPO} ...")
     dest_dir.mkdir(parents=True, exist_ok=True)
-    snapshot_download(
+    archive_path = hf_hub_download(
         repo_id=COGBENCH_REPO,
+        filename=COGBENCH_ARCHIVE,
         repo_type="dataset",
-        local_dir=dest_dir,
-        allow_patterns=[f"{split_name}/**" for split_name in COGBENCH_SPLITS],
     )
+    print(f"  Extracting {COGBENCH_ARCHIVE} into {dest_dir} ...")
+    with tarfile.open(archive_path, "r:gz") as archive:
+        for member in archive.getmembers():
+            if member.name == COGBENCH_ARCHIVE_ROOT:
+                continue
+            member.name = member.name.removeprefix(f"{COGBENCH_ARCHIVE_ROOT}/")
+            archive.extract(member, dest_dir)
     _normalize_cogbench_layout(dest_dir)
 
     if not _has_prepared_cogbench_layout(dest_dir):
