@@ -28,6 +28,7 @@ def infer(args):
                 save_predictions=args.save_predictions,
                 revision_name=args.revision_name,
                 backend=backend,
+                layer_index=args.layer_index,
             )
         case "fmri" | "meg":
             return infer_sentence(
@@ -37,6 +38,7 @@ def infer(args):
                 save_predictions=args.save_predictions,
                 revision_name=args.revision_name,
                 backend=backend,
+                layer_index=args.layer_index,
             )
         case "eye_tracking":
             return infer_eye_tracking(

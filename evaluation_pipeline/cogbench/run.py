@@ -44,6 +44,12 @@ def _parse_arguments():
     parser.add_argument("--save_predictions", default=False, action="store_true", help="Whether or not to save predictions.")
     parser.add_argument("--fast", default=False, action="store_true", help="Enable fast evaluation mode.")
     parser.add_argument(
+        "--layer_index",
+        default=-1,
+        type=int,
+        help="Hidden-state layer index used for word_fmri/fmri feature extraction.",
+    )
+    parser.add_argument(
         "--eye_max_words",
         default=None,
         type=int,
@@ -128,6 +134,7 @@ def create_evaluation_report(args: argparse.ArgumentParser):
         "model_name": model_name,
         "output_root": str(task_dir),
         "fast": bool(args.fast),
+        "layer_index": int(args.layer_index),
         "n_result_files": len(metrics),
         "mean": float(np.nanmean(values)) if values else None,
         "min": float(np.nanmin(values)) if values else None,
@@ -151,5 +158,4 @@ def main():
 if __name__ == "__main__":
     main()
     
-
 

@@ -67,7 +67,14 @@ def _mean_pool_last_hidden(last_hidden_state, attention_mask=None):
 	return masked_hidden.sum(dim=1) / token_count
 
 
-def extract_word_features(words, model, tokenizer, batch_size=BATCH_SIZE, backend: str | None = None):
+def extract_word_features(
+	words,
+	model,
+	tokenizer,
+	batch_size=BATCH_SIZE,
+	backend: str | None = None,
+	layer_index: int = -1,
+):
 	if tokenizer.pad_token is None and tokenizer.eos_token is not None:
 		tokenizer.pad_token = tokenizer.eos_token
 
@@ -85,7 +92,15 @@ def extract_word_features(words, model, tokenizer, batch_size=BATCH_SIZE, backen
 		with torch.inference_mode():
 			outputs = forward_for_representations(model, inputs, backend=backend)
 
-		pooled = _mean_pool_last_hidden(outputs.last_hidden_state, inputs.get("attention_mask"))
+		if layer_index == -1:
+			hidden = outputs.last_hidden_state
+		elif outputs.hidden_states is not None:
+			hidden = outputs.hidden_states[layer_index]
+		else:
+			if layer_index != 0:
+				raise IndexError("Model output does not expose hidden_states for layer selection.")
+			hidden = outputs.last_hidden_state
+		pooled = _mean_pool_last_hidden(hidden, inputs.get("attention_mask"))
 		pooled = pooled.to(dtype=torch.float32).detach().cpu().numpy()
 
 		for index, word in enumerate(batch_words):
@@ -101,13 +116,14 @@ def infer_word(
 	save_predictions: bool = SAVE_PREDICTIONS,
 	revision_name: str | None = None,
 	backend: str | None = None,
+	layer_index: int = -1,
 ):
 	root_path = _resolve_cogbench_root(datapath)
 	model_name = os.path.basename(os.path.normpath(model_path_or_name))
 	words = _load_words(root_path)
 
 	model, tokenizer = get_model_and_tokenizer(model_path_or_name, revision_name=revision_name, backend=backend)
-	word_features = extract_word_features(words, model, tokenizer, backend=backend)
+	word_features = extract_word_features(words, model, tokenizer, backend=backend, layer_index=layer_index)
 
 	if save_predictions:
 		persist_root = output_root if output_root is not None else root_path
@@ -130,6 +146,7 @@ def main(args):
 		output_root=getattr(args, "output_root", None),
 		save_predictions=not args.no_save_predictions,
 		revision_name=args.revision_name,
+		layer_index=args.layer_index,
 	)
 
 
@@ -152,6 +169,12 @@ if __name__ == "__main__":
 		"--no_save_predictions",
 		action="store_true",
 		help="Disable saving word_feature.json.",
+	)
+	parser.add_argument(
+		"--layer_index",
+		type=int,
+		default=-1,
+		help="Hidden-state layer index to use. -1 uses last_hidden_state.",
 	)
 
 	main(parser.parse_args())

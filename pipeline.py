@@ -257,8 +257,8 @@ def _build_zero_shot_cmd(model_path, backend, task, eval_dir, results_dir, save_
     return cmd
 
 
-def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir):
-    return [
+def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir, layer_index=None, fast=False):
+    cmd = [
         sys.executable, "-m", "evaluation_pipeline.cogbench.run",
         "--model_path_or_name", model_path,
         "--backend", backend,
@@ -267,6 +267,11 @@ def _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir):
         "--output_dir", results_dir,
         "--save_predictions",
     ]
+    if layer_index is not None:
+        cmd += ["--layer_index", str(layer_index)]
+    if fast:
+        cmd += ["--fast"]
+    return cmd
 
 
 def _build_finetune_cmd(model_path, backend, task, eval_dir, results_dir, hparams):
@@ -487,7 +492,15 @@ def cmd_eval(args):
                 print(f"\n=== Skipping {stem} on {task} (result already exists). "
                       f"Use --force-redo to re-evaluate. ===")
                 continue
-            cmd = _build_cogbench_cmd(model_path, backend, task, eval_dir, results_dir)
+            cmd = _build_cogbench_cmd(
+                model_path,
+                backend,
+                task,
+                eval_dir,
+                results_dir,
+                layer_index=args.cogbench_layer_index,
+                fast=args.cogbench_fast,
+            )
             _run(cmd, f"{stem} on {task}")
 
         for task in finetune_tasks:
@@ -814,6 +827,19 @@ def main():
         default=False,
         help="Force re-evaluation even if results already exist "
              "(only meaningful with --tasks)",
+    )
+    ev_parser.add_argument(
+        "--cogbench-layer-index",
+        type=int,
+        default=None,
+        help="Use this hidden_states index for cogbench MRI tasks. "
+             "Default keeps the cogbench implementation's last-layer behavior.",
+    )
+    ev_parser.add_argument(
+        "--cogbench-fast",
+        action="store_true",
+        default=False,
+        help="Pass --fast through to cogbench MRI tasks.",
     )
     ev_parser.set_defaults(func=cmd_eval)
 
